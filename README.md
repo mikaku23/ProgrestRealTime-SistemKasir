@@ -1,4 +1,4 @@
-# MINI POS Project Pulse — V4.1 Clear Glass
+# MINI POS Project Pulse — V4.2 Clear Glass
 
 Project progress dashboard for the **MINI POS Point of Sale Management System**. It contains two separate portals:
 
@@ -124,3 +124,12 @@ The navigation supports click/tap and press-hold-drag to switch pages; dragging 
 - If the public portal shows an error after configuration, check the Supabase Project URL/key, SQL execution, RLS grants/policies, and browser console.
 - If Admin login succeeds but access is denied, confirm that the same Auth user's ID is in `public.project_admins`.
 - Never mark implementation complete based only on `bash -n`; use the project's definition-of-done and test the actual Apache CGI runtime on Linux/Ubuntu.
+
+
+## V4.2 — Unified Clear Liquid Experience
+
+- Custom glass device picker with Auto/Mobile/Tablet/Desktop options, keyboard access, press-and-hold open, and hold-drag selection.
+- Clearer bottom navigation dock with a transparent water-glass surface instead of an opaque white panel.
+- Unified DM Sans typography across the public and admin portals.
+- Cohesive liquid feedback for buttons, cards, menu options, and navigation controls.
+- Supabase schema, RLS, authentication, and CLI/GUI project task structure are unchanged.

@@ -140,17 +140,207 @@
     return () => supabaseClient.removeChannel(channel);
   }
 
-  function setPreviewMode(select) {
-    if (!select) return;
-    const key = `mp-preview-${document.body.dataset.portal}`;
-    const saved = (() => { try { return localStorage.getItem(key); } catch { return null; } })();
-    if (saved && [...select.options].some((option) => option.value === saved)) select.value = saved;
-    document.body.dataset.preview = select.value;
-    select.addEventListener('change', () => {
-      document.body.dataset.preview = select.value;
-      try { localStorage.setItem(key, select.value); } catch { /* storage may be disabled */ }
+  function setPreviewMode(root) {
+    const picker = root?.matches?.('[data-view-picker]')
+      ? root
+      : root?.closest?.('[data-view-picker]') || document.querySelector('[data-view-picker]');
+    if (!picker || picker.dataset.viewBound === 'true') return;
+
+    const trigger = picker.querySelector('[data-view-trigger]');
+    const menu = picker.querySelector('[data-view-menu]');
+    const label = picker.querySelector('[data-view-label]');
+    const currentIcon = picker.querySelector('[data-view-icon]');
+    const lens = picker.querySelector('.view-menu-lens');
+    const options = [...picker.querySelectorAll('[data-view-value]')];
+    if (!trigger || !menu || !options.length) return;
+    picker.dataset.viewBound = 'true';
+
+    const storageKey = `mp-preview-${document.body.dataset.portal}`;
+    const validModes = ['auto', 'mobile', 'tablet', 'desktop'];
+    const iconMarkup = {
+      auto: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 21h8M12 16v5M8 8l2 2 2-2M15 8h2"/></svg>',
+      mobile: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10 5h4M11 18.5h2"/></svg>',
+      tablet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="2.5" width="17" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+      desktop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="13" rx="2.3"/><path d="M8 21h8M12 16v5"/></svg>'
+    };
+    const labels = { auto: 'Auto', mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop' };
+    const saved = (() => { try { return localStorage.getItem(storageKey); } catch { return null; } })();
+    let current = validModes.includes(saved) ? saved : 'auto';
+    let isOpen = false;
+    let holdTimer = 0;
+    let holdOpened = false;
+    let suppressClick = false;
+    let suppressTimer = 0;
+    let pointerDown = false;
+    let pointerId = null;
+    let dragFromTrigger = false;
+    let dragOption = null;
+    let dragged = false;
+
+    function placeMenuLens(option) {
+      if (!lens || !option) return;
+      lens.style.setProperty('--menu-lens-y', `${option.offsetTop}px`);
+      lens.style.setProperty('--menu-lens-h', `${option.offsetHeight}px`);
+      menu.querySelectorAll('.view-mode-option').forEach((item) => item.classList.toggle('is-preview', item === option));
+    }
+
+    function commitMode(mode) {
+      if (!validModes.includes(mode)) return;
+      current = mode;
+      document.body.dataset.preview = mode;
+      if (label) label.textContent = labels[mode];
+      if (currentIcon) currentIcon.innerHTML = iconMarkup[mode];
+      options.forEach((option) => {
+        const selected = option.dataset.viewValue === mode;
+        option.classList.toggle('is-selected', selected);
+        option.setAttribute('aria-checked', String(selected));
+      });
+      const selected = options.find((option) => option.dataset.viewValue === mode);
+      placeMenuLens(selected);
+      try { localStorage.setItem(storageKey, mode); } catch { /* storage may be disabled */ }
       window.dispatchEvent(new Event('mp:previewchange'));
+    }
+
+    function openMenu(focusOption = false) {
+      if (isOpen) return;
+      isOpen = true;
+      picker.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      menu.setAttribute('aria-hidden', 'false');
+      const selected = options.find((option) => option.dataset.viewValue === current) || options[0];
+      requestAnimationFrame(() => placeMenuLens(selected));
+      if (focusOption) selected.focus({ preventScroll: true });
+    }
+
+    function closeMenu(returnFocus = false) {
+      if (!isOpen) return;
+      isOpen = false;
+      picker.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+      menu.setAttribute('aria-hidden', 'true');
+      options.forEach((option) => option.classList.remove('is-preview'));
+      if (returnFocus) trigger.focus({ preventScroll: true });
+    }
+
+    function chooseOption(option) {
+      if (!option) return;
+      commitMode(option.dataset.viewValue);
+      closeMenu(false);
+    }
+
+    function optionAtPoint(x, y) {
+      const target = document.elementFromPoint(x, y);
+      return target?.closest?.('.view-mode-option') && menu.contains(target.closest('.view-mode-option'))
+        ? target.closest('.view-mode-option') : null;
+    }
+
+    trigger.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      window.clearTimeout(holdTimer);
+      pointerDown = true;
+      pointerId = event.pointerId;
+      dragFromTrigger = true;
+      dragged = false;
+      holdOpened = false;
+      trigger.classList.add('is-pressing');
+      holdTimer = window.setTimeout(() => {
+        if (!pointerDown || !dragFromTrigger) return;
+        holdOpened = true;
+        openMenu(false);
+        trigger.classList.add('is-hold-open');
+        if (navigator.vibrate) navigator.vibrate(8);
+      }, 250);
     });
+
+    trigger.addEventListener('pointerup', () => {
+      window.clearTimeout(holdTimer);
+      trigger.classList.remove('is-pressing', 'is-hold-open');
+      if (holdOpened) {
+        suppressClick = true;
+        window.clearTimeout(suppressTimer);
+        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 650);
+      }
+    });
+    trigger.addEventListener('pointercancel', () => {
+      window.clearTimeout(holdTimer);
+      pointerDown = false;
+      pointerId = null;
+      dragFromTrigger = false;
+      trigger.classList.remove('is-pressing', 'is-hold-open');
+    });
+    trigger.addEventListener('contextmenu', (event) => event.preventDefault());
+    trigger.addEventListener('click', (event) => {
+      if (suppressClick) {
+        event.preventDefault();
+        suppressClick = false;
+        window.clearTimeout(suppressTimer);
+        return;
+      }
+      if (isOpen) closeMenu(false);
+      else openMenu(false);
+    });
+
+    // Holding the trigger opens the glass menu; sliding the same finger onto an
+    // option selects it on release. Regular taps and keyboard navigation remain.
+    document.addEventListener('pointermove', (event) => {
+      if (!pointerDown || pointerId !== event.pointerId || !holdOpened) return;
+      const option = optionAtPoint(event.clientX, event.clientY);
+      if (option) {
+        dragged = true;
+        dragOption = option;
+        placeMenuLens(option);
+        event.preventDefault();
+      }
+    }, { passive: false });
+
+    document.addEventListener('pointerup', (event) => {
+      if (!pointerDown || pointerId !== event.pointerId) return;
+      window.clearTimeout(holdTimer);
+      const option = optionAtPoint(event.clientX, event.clientY) || (dragged ? dragOption : null);
+      if (holdOpened && option) {
+        chooseOption(option);
+        suppressClick = true;
+        window.clearTimeout(suppressTimer);
+        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 650);
+      }
+      pointerDown = false;
+      pointerId = null;
+      dragFromTrigger = false;
+      dragOption = null;
+      dragged = false;
+    });
+
+    options.forEach((option, index) => {
+      option.addEventListener('pointerenter', () => placeMenuLens(option));
+      option.addEventListener('focus', () => placeMenuLens(option));
+      option.addEventListener('click', () => chooseOption(option));
+      option.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const next = (index + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length;
+          options[next].focus();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMenu(true);
+        }
+      });
+    });
+
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openMenu(true);
+      } else if (event.key === 'Escape') closeMenu(false);
+    });
+
+    document.addEventListener('pointerdown', (event) => {
+      if (isOpen && !picker.contains(event.target)) closeMenu(false);
+    }, { capture: true });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen) closeMenu(true);
+    });
+
+    commitMode(current);
   }
 
   function setupThemeToggle() {
@@ -364,6 +554,22 @@
     window.addEventListener('resize', () => placeLens(activeItem(), 'instant'), { passive: true });
     window.addEventListener('mp:previewchange', () => requestAnimationFrame(() => placeLens(activeItem(), 'instant')));
 
+    // Viewport-mode changes animate the stage width. Observe the actual nav box
+    // so the lens stays centered throughout that resize, not only on its first frame.
+    if ('ResizeObserver' in window) {
+      let lensFrame = 0;
+      const observer = new ResizeObserver(() => {
+        if (nav.classList.contains('is-reordering') || lensFrame) return;
+        lensFrame = requestAnimationFrame(() => {
+          lensFrame = 0;
+          placeLens(activeItem(), 'instant');
+        });
+      });
+      observer.observe(nav);
+      const stage = nav.closest('.viewport-stage');
+      if (stage) observer.observe(stage);
+    }
+
     const active = activeItem();
     if (active) requestAnimationFrame(() => placeLens(active, 'instant'));
     return { activate };
@@ -379,15 +585,21 @@
   }
 
   function bindLiquidButtons(root = document) {
-    root.querySelectorAll('.liquid-button').forEach((button) => {
-      button.addEventListener('pointerdown', (event) => {
-        const rect = button.getBoundingClientRect();
-        button.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
-        button.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
-        button.classList.add('is-pressed');
-      });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((eventName) => button.addEventListener(eventName, () => button.classList.remove('is-pressed')));
-    });
+    if (!root || root.__mpLiquidBound) return;
+    root.__mpLiquidBound = true;
+    const selector = '.liquid-button, .liquid-interactive';
+    root.addEventListener('pointerdown', (event) => {
+      const button = event.target.closest?.(selector);
+      if (!button || !root.contains(button) || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
+      button.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
+      button.classList.add('is-pressed');
+    }, true);
+    const release = () => root.querySelectorAll(`${selector}.is-pressed`).forEach((button) => button.classList.remove('is-pressed'));
+    window.addEventListener('pointerup', release, { passive: true });
+    window.addEventListener('pointercancel', release, { passive: true });
+    window.addEventListener('blur', release, { passive: true });
   }
 
   window.MP = {

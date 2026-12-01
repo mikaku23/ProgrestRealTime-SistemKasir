@@ -134,7 +134,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     MP.setupThemeToggle();
-    MP.setPreviewMode(byId('viewMode'));
+    MP.setPreviewMode(document.querySelector('[data-view-picker]'));
     MP.bindLiquidButtons();
     initNav();
     await refresh();

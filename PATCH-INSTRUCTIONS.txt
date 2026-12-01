@@ -1,0 +1,7 @@
+MINI POS PROJECT PULSE V4.2 — PATCH ONLY
+
+Copy the folder contents from this ZIP into the existing mini-pos-project-control folder and allow these listed files to be replaced.
+
+This patch intentionally does NOT include assets/js/config.js, the Supabase schema, the Admin allowlist SQL, or vercel.json. Keep your currently working Supabase URL and Publishable/anon key in assets/js/config.js. Do not place a service_role/secret key in browser files.
+
+After replacing files, run the project locally and check both User and Admin pages. Then commit and push the changes to GitHub; Vercel should redeploy from the connected branch.

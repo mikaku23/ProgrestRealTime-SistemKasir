@@ -356,7 +356,7 @@
     }));
     MP.setupThemeToggle();
     MP.setupLiquidNavigation(document.querySelector('[data-sortable-nav]'), navigate);
-    MP.setPreviewMode($('viewMode'));
+    MP.setPreviewMode(document.querySelector('[data-view-picker]'));
     MP.bindLiquidButtons();
   }
 

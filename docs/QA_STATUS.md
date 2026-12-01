@@ -1,29 +1,38 @@
-# QA status — V4.1 Clear Glass refinement
+# QA Status — MINI POS Project Pulse V4.2
 
-This report records source checks and headless Chromium browser checks for the visual/navigation refinement. It does not claim that a live Supabase project, deployed Vercel site, or physical Android/iOS/tablet device has been tested.
+## Revision scope
+- Replaced the native device `<select>` with a custom accessible liquid-glass picker shared by the User and Admin portals.
+- Added tap-to-open, 250 ms press-and-hold to open, hold-and-drag selection, keyboard navigation (Arrow keys / Enter / Escape), selected state, and outside-click dismissal.
+- Replaced the opaque/milky mobile dock fill with a near-transparent water-glass surface and a separate active liquid lens.
+- Added a ResizeObserver so the active navigation lens stays centered while the simulated viewport canvas changes width.
+- Consolidated typography to DM Sans across both portals and improved small-screen supporting text size.
+- Added shared press feedback on theme controls, picker trigger/options and liquid buttons.
+- Supabase credentials, Auth, RLS, schema, task seed, and Realtime subscriptions are unchanged.
 
-## V4.1 checks performed for this patch
+## Automated browser verification
+Chromium / Playwright checks passed for:
+- User Portal and Admin workspace render with the shared view picker.
+- Picker opens with tap; menu remains inside the reference 462 px viewport.
+- Auto / Mobile / Tablet / Desktop mode selection updates the preview and button label.
+- 250 ms hold opens the picker; holding and dragging to Desktop selects it on release.
+- Keyboard opens the picker and selects a mode.
+- Light / Dark theme toggle changes the active theme.
+- Mobile dock active lens is 48 px and centered on the active icon within 1.5 px on both axes after switching between viewport modes.
+- No horizontal document overflow at 320, 390, 430, and 462 px mobile widths.
+- Responsive stage sizing checked at 768 px tablet and 1366 px desktop widths.
+- Admin workspace picker opens after the authenticated app shell is shown in the browser fixture.
+- No browser JavaScript exceptions during the tested flows.
 
-- JavaScript syntax: `node --check` for every file in `assets/js/`.
-- HTML structure: duplicate-ID scan on both User and Admin pages; theme/display controls remain in the topbar and both routes reference the same shared stylesheet/scripts.
-- CSS syntax: parsed both `assets/css/liquid.css` and `assets/css/refined-liquid.css` with PostCSS; no parser errors.
-- Navigation geometry: the mobile dock calculates its active lens from the `.nav-icon` bounding box and centers a 42–48 px liquid lens on that glyph. Tablet/desktop navigation continues to use the full navigation-item bounds.
-- Theme control: the theme icon now receives an exchange animation on click; the user preference remains stored in localStorage. The viewport selector and theme toggle are grouped in a single display-control capsule.
-- Light-mode contrast: foreground colors for headings, body copy, metadata, navigation, and controls were darkened for improved legibility on the clear glass surfaces.
-- Resource/configuration checks: both HTML routes and all referenced local CSS/JS files exist; the client config contains no Supabase secret or `service_role` key.
+## Static verification
+- `node --check` passed for `shared.js`, `public.js`, `admin.js`, and `demo-data.js`.
+- HTML IDs and picker ARIA targets are unique and resolve on each portal page.
+- Chromium loaded the combined CSS without stylesheet parse errors.
+- No native `#viewMode` selector remains in either portal.
+- Cache-busting query strings updated for changed CSS/JS entry points.
 
-## Browser/device verification status
+## Not covered
+- Physical Android/iOS devices and GPU-specific blur performance.
+- Authentication against the owner's live Supabase project, because credentials are intentionally not included in this package.
+- Deployment smoke test on the user's Vercel domain.
 
-The V4.1 patch was not freshly verified in a completed browser-rendering session in this build environment. The earlier V4 QA notes describe the prior package; they should not be interpreted as a new device test of these V4.1 changes. Re-check the icon centering, theme glyph animation, and topbar control spacing in Android Chrome after replacing the files. Physical Android/iOS/tablet testing is still required.
-
-## Still requires your Supabase/Vercel setup
-
-- Execute `supabase/schema.sql` in Supabase SQL Editor and verify tables, policies, triggers, and Realtime publication.
-- Create the Admin Auth user and add that user's UUID to `public.project_admins` using `supabase/admin-allowlist.sql`.
-- Add the Project URL and browser-safe Publishable/legacy anon key to `assets/js/config.js`, then set `DEMO_MODE: false`.
-- Test Admin sign-in, RLS denial for non-admin writes, task CRUD, activity logging, and Realtime updates using two browser sessions.
-- Deploy on Vercel and manually inspect Auto/Mobile/Tablet/Desktop previews on real Android/iOS/tablet devices. Check touch drag on the target phone because browser pointer emulation cannot replace device testing.
-
-## Progress-data interpretation
-
-Initial task statuses are a best-effort baseline derived from the uploaded project context and role documents. They are not an automated scan of the MINI POS source repository. Admin should update a task only after verifying its evidence (commit, test, screenshot, or runtime result).
+CSS `backdrop-filter` and fluid-style animations are visual approximations; performance and exact rendering can vary by device/browser. The app respects `prefers-reduced-motion`.

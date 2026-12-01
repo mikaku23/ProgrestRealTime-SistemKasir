@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080c16">
+  <meta name="description" content="Portal publik pemantauan progres proyek MINI POS - CLI Shell dan Web GUI.">
+  <title>MINI POS · Project Pulse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/liquid.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/js/config.js"></script>
+  <script defer src="/assets/js/demo-data.js"></script>
+  <script defer src="/assets/js/shared.js"></script>
+  <script defer src="/assets/js/public.js"></script>
+</head>
+<body data-portal="public" data-preview="auto">
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div>
+  <div class="noise-layer"></div>
+  <div class="viewport-scroll" id="viewportScroll">
+    <div class="viewport-stage" id="viewportStage">
+      <div class="app-shell public-shell">
+        <aside class="sidebar glass-panel">
+          <a class="brand-lockup" href="/" aria-label="MINI POS Project Pulse">
+            <span class="brand-mark"><span></span><span></span><span></span></span>
+            <span><strong>MINI POS</strong><small>PROJECT PULSE</small></span>
+          </a>
+          <div class="sidebar-label">WORKSPACE</div>
+          <nav class="primary-nav" data-sortable-nav data-nav-scope="public" aria-label="Navigasi portal">
+            <span class="nav-lens" aria-hidden="true"></span>
+            <button class="nav-item is-active" data-nav-key="overview" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span class="nav-label">Overview</span></button>
+            <button class="nav-item" data-nav-key="cli" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6M12 18h8"/></svg></span><span class="nav-label">CLI · Shell</span></button>
+            <button class="nav-item" data-nav-key="gui" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span><span class="nav-label">GUI · Web</span></button>
+            <button class="nav-item" data-nav-key="team" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg></span><span class="nav-label">Team</span></button>
+            <button class="nav-item" data-nav-key="activity" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nav-label">Activity</span></button>
+          </nav>
+          <div class="sidebar-bottom">
+            <div class="live-indicator"><i></i><span id="connectionLabel">Demo preview</span></div>
+          </div>
+        </aside>
+
+        <main class="main-column">
+          <header class="topbar glass-panel">
+            <div class="crumb"><span class="crumb-dot"></span><span>Project workspace</span><b>/</b><strong id="pageCrumb">Overview</strong></div>
+            <div class="topbar-actions">
+              <span class="sync-pill" id="syncPill"><i></i> <span>Preview mode</span></span>
+              <label class="view-select-wrap" title="Ubah simulasi ukuran tampilan"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><select id="viewMode" aria-label="Mode tampilan"><option value="auto">Auto</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option><option value="desktop">Desktop · scroll on phone</option></select></label>
+            </div>
+          </header>
+
+          <section class="page-panel is-visible" data-panel="overview">
+            <div class="welcome-row">
+              <div><div class="eyebrow"><span class="eyebrow-line"></span> PROJECT CONTROL / PUBLIC VIEW</div><h1>Progress, in <em>motion.</em></h1><p class="subheading">Satu tempat untuk melihat perjalanan pengembangan MINI POS — dari terminal Bash sampai Web GUI.</p></div>
+              <div class="project-state glass-chip"><span class="state-orb"></span><span><small>PROJECT STATUS</small><b id="projectStatus">In Development</b></span></div>
+            </div>
+
+            <div class="overview-grid">
+              <article class="glass-card overall-card">
+                <div class="card-topline"><span class="section-kicker">TOTAL PROJECT COMPLETION</span><span class="micro-tag">LIVE TRACKING</span></div>
+                <div class="overall-main"><div><strong class="big-number" id="overallPercent">0%</strong><p>Weighted task progress</p></div><div class="ring-wrap"><svg class="progress-ring" viewBox="0 0 120 120"><circle class="ring-track" cx="60" cy="60" r="49"/><circle class="ring-value" id="overallRing" cx="60" cy="60" r="49"/></svg><span id="ringValue">0%</span></div></div>
+                <div class="progress-line"><span id="overallBar" style="width:0%"></span></div>
+                <div class="card-foot"><span><i class="tiny-dot cyan"></i><b id="taskCount">0</b> total tasks</span><span><b id="doneCount">0</b> completed</span><span id="lastUpdated">Waiting for data</span></div>
+              </article>
+              <article class="glass-card mini-stat"><div class="stat-icon violet"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6M12 18h8"/></svg></div><span class="stat-label">CLI · SHELL</span><strong id="cliPercent">0%</strong><div class="progress-line slim"><span id="cliBar"></span></div><small><b id="cliDone">0</b> / <span id="cliTotal">0</span> tasks completed</small></article>
+              <article class="glass-card mini-stat"><div class="stat-icon blue"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></div><span class="stat-label">GUI · WEB</span><strong id="guiPercent">0%</strong><div class="progress-line slim"><span id="guiBar"></span></div><small><b id="guiDone">0</b> / <span id="guiTotal">0</span> tasks completed</small></article>
+            </div>
+
+            <div class="section-heading"><div><span class="eyebrow">TWO DEVELOPMENT TRACKS</span><h2>One system. Two interfaces.</h2><p>CLI dan GUI dikembangkan paralel, dengan business logic Bash yang sama.</p></div><span class="small-note">Tap a track to explore <b>↘</b></span></div>
+            <div class="track-grid">
+              <button class="track-card cli-track glass-card" data-go="cli" type="button"><div class="track-head"><span class="track-symbol"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6M12 18h8"/></svg></span><span class="micro-tag">TRACK 01</span></div><div class="track-title-row"><div><h3>CLI / Shell</h3><p>Business logic, terminal menu, validasi, dan pengujian Bash.</p></div><strong id="cliTrackPct">0%</strong></div><div class="progress-line"><span id="cliTrackBar"></span></div><div class="track-meta"><span id="cliTrackDone">0 / 0 tasks</span><span>Explore track <b>↗</b></span></div></button>
+              <button class="track-card gui-track glass-card" data-go="gui" type="button"><div class="track-head"><span class="track-symbol"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg></span><span class="micro-tag">TRACK 02</span></div><div class="track-title-row"><div><h3>GUI / Web</h3><p>CGI API, halaman HTML, JavaScript, integrasi, dan pengujian browser.</p></div><strong id="guiTrackPct">0%</strong></div><div class="progress-line"><span id="guiTrackBar"></span></div><div class="track-meta"><span id="guiTrackDone">0 / 0 tasks</span><span>Explore track <b>↗</b></span></div></button>
+            </div>
+
+            <div class="section-heading compact-heading"><div><span class="eyebrow">CONTRIBUTORS</span><h2>Team pulse</h2><p>Progres tiap pemilik modul ditampilkan terpisah untuk CLI dan GUI.</p></div><button class="text-button" data-go="team" type="button">View all members <b>↗</b></button></div>
+            <div class="member-grid" id="memberSnapshot"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
+            <div class="footnote glass-panel"><span class="footnote-icon">i</span><p>Persentase merupakan estimasi berdasarkan status task yang diperbarui Admin. Dashboard tidak membaca commit GitHub atau mengeksekusi pengujian kode secara otomatis. Status <b>Review</b> berarti implementasi baseline tersedia dan masih perlu pemeriksaan/integrasi.</p></div>
+          </section>
+
+          <section class="page-panel" data-panel="cli"><div class="page-heading"><div><span class="eyebrow">TRACK 01 / TERMINAL</span><h1>CLI <em>progress.</em></h1><p>Perkembangan backend Bash dan antarmuka terminal sesuai modul resmi MINI POS.</p></div><div class="track-badge cli-badge"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6M12 18h8"/></svg> SHELL TRACK</div></div><div class="track-summary glass-card"><div><span>CLI overall</span><strong id="cliPagePct">0%</strong></div><div class="progress-line"><span id="cliPageBar"></span></div><p id="cliPageSummary">Loading CLI tasks…</p></div><div id="cliTaskGroups" class="task-groups"></div></section>
+
+          <section class="page-panel" data-panel="gui"><div class="page-heading"><div><span class="eyebrow">TRACK 02 / BROWSER</span><h1>GUI <em>progress.</em></h1><p>Perkembangan Web GUI MINI POS: API melalui Apache CGI, HTML, CSS, JavaScript, dan integrasi.</p></div><div class="track-badge gui-badge"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg> WEB TRACK</div></div><div class="track-summary glass-card"><div><span>GUI overall</span><strong id="guiPagePct">0%</strong></div><div class="progress-line"><span id="guiPageBar"></span></div><p id="guiPageSummary">Loading GUI tasks…</p></div><div class="architecture-note glass-panel"><b>Architecture reminder</b><span>Web GUI MINI POS tetap berjalan melalui Apache CGI → Bash API routes → shared business logic → MySQL/MariaDB. Vercel hanya menjadi hosting portal pemantauan ini.</span></div><div id="guiTaskGroups" class="task-groups"></div></section>
+
+          <section class="page-panel" data-panel="team"><div class="page-heading"><div><span class="eyebrow">PEOPLE / OWNERSHIP</span><h1>Built by <em>five.</em></h1><p>Lima pemilik modul, satu repository, satu standar integrasi.</p></div></div><div id="teamDirectory" class="team-directory"></div></section>
+
+          <section class="page-panel" data-panel="activity"><div class="page-heading"><div><span class="eyebrow">PROJECT JOURNAL</span><h1>Recent <em>activity.</em></h1><p>Perubahan task yang dicatat dari Admin Portal.</p></div></div><div class="activity-stream glass-card" id="publicActivity"><div class="empty-state">Belum ada aktivitas yang tercatat.</div></div></section>
+
+          <footer class="footer-line"><span>MINI POS · POINT OF SALE MANAGEMENT SYSTEM</span><span>BASED ON TEAM MASTER CONTEXT <b>V2.0</b></span></footer>
+        </main>
+      </div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+</body>
+</html>

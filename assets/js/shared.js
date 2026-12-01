@@ -180,11 +180,32 @@
     let dragged = false;
     let suppressClick = false;
     let suppressTimer = 0;
+    let previousMenuLensY = null;
+    let menuLensResetTimer = 0;
 
-    function placeMenuLens(option) {
+    function placeMenuLens(option, flowing = false) {
       if (!lens || !option) return;
-      lens.style.setProperty('--menu-lens-y', `${option.offsetTop}px`);
+      const nextY = option.offsetTop;
+      const delta = previousMenuLensY === null ? 0 : nextY - previousMenuLensY;
+      lens.style.setProperty('--menu-lens-y', `${nextY}px`);
       lens.style.setProperty('--menu-lens-h', `${option.offsetHeight}px`);
+      window.clearTimeout(menuLensResetTimer);
+      if (flowing && Math.abs(delta) > 2) {
+        const stretch = Math.min(.12, .035 + Math.abs(delta) / 250 * .07);
+        lens.style.setProperty('--menu-lens-sx', String(1 + stretch * .42));
+        lens.style.setProperty('--menu-lens-sy', String(1 - stretch));
+        lens.classList.add('is-flowing');
+        menuLensResetTimer = window.setTimeout(() => {
+          lens.style.setProperty('--menu-lens-sx', '1');
+          lens.style.setProperty('--menu-lens-sy', '1');
+          lens.classList.remove('is-flowing');
+        }, 170);
+      } else if (!flowing) {
+        lens.style.setProperty('--menu-lens-sx', '1');
+        lens.style.setProperty('--menu-lens-sy', '1');
+        lens.classList.remove('is-flowing');
+      }
+      previousMenuLensY = nextY;
       options.forEach((item) => item.classList.toggle('is-preview', item === option));
     }
 
@@ -280,7 +301,7 @@
         if (originOption) {
           dragOption = originOption;
           originOption.classList.add('is-drag-target');
-          placeMenuLens(originOption);
+          placeMenuLens(originOption, true);
         } else {
           const selected = options.find((item) => item.dataset.viewValue === current) || options[0];
           placeMenuLens(selected);
@@ -307,11 +328,11 @@
         return;
       }
       const option = optionAtPoint(event.clientX, event.clientY);
-      if (option) {
+      if (option && option !== dragOption) {
         dragged = true;
         dragOption = option;
         options.forEach((item) => item.classList.toggle('is-drag-target', item === option));
-        placeMenuLens(option);
+        placeMenuLens(option, true);
       }
       event.preventDefault();
     }, { passive: false });
@@ -338,6 +359,7 @@
     });
 
     trigger.addEventListener('contextmenu', (event) => event.preventDefault());
+    menu.addEventListener('contextmenu', (event) => event.preventDefault());
     trigger.addEventListener('click', (event) => {
       if (suppressClick) {
         event.preventDefault();
@@ -463,6 +485,8 @@
     let movedBeforeHold = false;
     let suppressClick = false;
     let suppressTimer = 0;
+    let lensMorphTimer = 0;
+    let previousLensCenter = null;
 
     const items = () => [...nav.querySelectorAll('.nav-item')];
     const activeItem = () => nav.querySelector('.nav-item.is-active') || items()[0];
@@ -473,9 +497,8 @@
       const itemRect = item.getBoundingClientRect();
       const icon = item.querySelector('.nav-icon');
       const iconRect = icon?.getBoundingClientRect();
-      // On the horizontal phone dock, the lens hugs the icon itself rather than
-      // centering over the combined icon+label stack. Desktop/tablet rails keep
-      // their full-item highlight.
+      // In the horizontal phone dock, align the glass center with the complete
+      // icon/label hit target. The lens itself stays compact around the icon.
       const isHorizontalDock = getComputedStyle(item).flexDirection === 'column'
         && itemRect.width > 54 && navRect.width > 250;
       let rect = itemRect;
@@ -483,19 +506,43 @@
         const size = Math.min(48, Math.max(42, itemRect.width - 18));
         const centerX = iconRect.left + iconRect.width / 2;
         const centerY = itemRect.top + itemRect.height / 2;
-        rect = {
-          left: centerX - size / 2,
-          top: centerY - size / 2,
-          width: size,
-          height: size
-        };
+        rect = { left: centerX - size / 2, top: centerY - size / 2, width: size, height: size };
       }
-      nav.style.setProperty('--lens-x', `${rect.left - navRect.left}px`);
-      nav.style.setProperty('--lens-y', `${rect.top - navRect.top}px`);
+
+      const nextX = rect.left - navRect.left;
+      const nextY = rect.top - navRect.top;
+      const nextCenter = { x: nextX + rect.width / 2, y: nextY + rect.height / 2 };
+      const distance = previousLensCenter
+        ? Math.hypot(nextCenter.x - previousLensCenter.x, nextCenter.y - previousLensCenter.y)
+        : 0;
+
+      nav.style.setProperty('--lens-x', `${nextX}px`);
+      nav.style.setProperty('--lens-y', `${nextY}px`);
       nav.style.setProperty('--lens-w', `${rect.width}px`);
       nav.style.setProperty('--lens-h', `${rect.height}px`);
       lens.dataset.motion = mode;
       nav.classList.add('has-lens');
+      window.clearTimeout(lensMorphTimer);
+
+      if (mode === 'drag' && distance > 3) {
+        // The lens elongates along the direction of travel, then relaxes into
+        // the next target, creating a soft merge instead of a rigid teleport.
+        const stretch = Math.min(.135, .045 + distance / Math.max(110, rect.width * 2.4) * .10);
+        const horizontal = Math.abs(nextCenter.x - (previousLensCenter?.x || nextCenter.x)) >= Math.abs(nextCenter.y - (previousLensCenter?.y || nextCenter.y));
+        nav.style.setProperty('--lens-sx', String(horizontal ? 1 + stretch : 1 - stretch * .28));
+        nav.style.setProperty('--lens-sy', String(horizontal ? 1 - stretch * .30 : 1 + stretch));
+        lens.classList.add('is-fluid-morph');
+        lensMorphTimer = window.setTimeout(() => {
+          nav.style.setProperty('--lens-sx', '1');
+          nav.style.setProperty('--lens-sy', '1');
+          lens.classList.remove('is-fluid-morph');
+        }, 165);
+      } else if (mode !== 'instant') {
+        nav.style.setProperty('--lens-sx', '1');
+        nav.style.setProperty('--lens-sy', '1');
+        lens.classList.remove('is-fluid-morph');
+      }
+      previousLensCenter = nextCenter;
     }
 
     function activate(item, notify = true, motion = 'settle') {
@@ -511,6 +558,7 @@
       if (changed && notify) onNavigate?.(item.dataset.navKey);
     }
 
+    nav.addEventListener('contextmenu', (event) => event.preventDefault());
     nav.addEventListener('click', (event) => {
       const item = event.target.closest('.nav-item');
       if (!item || !nav.contains(item)) return;
@@ -637,22 +685,605 @@
     if (scroll) scroll.scrollTop = 0;
   }
 
+  let liquidSelectObserver = null;
+  let liquidControlObserver = null;
+  let liquidGroupObserver = null;
+  let liquidControlPointer = null;
+  let liquidSuppressClick = null;
+  let liquidSelectCounter = 0;
+
+  function selectText(option) {
+    return option ? String(option.label || option.textContent || '').trim() : '';
+  }
+
+  function buildLiquidSelect(select) {
+    if (!(select instanceof HTMLSelectElement) || select.dataset.liquidEnhanced === 'true') return null;
+    if (!select.classList.contains('glass-select')) return null;
+
+    const parentLabel = select.closest('label');
+    const hasLabel = Boolean(parentLabel && parentLabel.contains(select));
+    const fieldText = hasLabel
+      ? [...parentLabel.childNodes].filter((node) => node !== select && node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(' ').trim()
+      : '';
+    const originalLabelClass = hasLabel ? parentLabel.className : '';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'liquid-select';
+    wrapper.dataset.liquidSelect = 'true';
+    if (select.classList.contains('status-select')) wrapper.classList.add('status-select');
+    if (select.disabled) wrapper.classList.add('is-disabled');
+
+    let field = null;
+    if (hasLabel) {
+      field = document.createElement('div');
+      field.className = `liquid-field ${originalLabelClass}`.trim();
+      const caption = document.createElement('label');
+      caption.className = 'liquid-field-label';
+      caption.textContent = fieldText || select.getAttribute('aria-label') || select.name || 'Select option';
+      const triggerId = `${select.id || `liquid-select-${++liquidSelectCounter}`}-trigger`;
+      caption.htmlFor = triggerId;
+      wrapper.dataset.triggerId = triggerId;
+      parentLabel.replaceWith(field);
+      field.append(caption, wrapper);
+    } else {
+      select.parentNode.insertBefore(wrapper, select);
+    }
+
+    select.dataset.liquidEnhanced = 'true';
+    select.classList.add('liquid-native-select');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    wrapper.append(select);
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'liquid-select-trigger liquid-control';
+    trigger.id = wrapper.dataset.triggerId || `${select.id || `liquid-select-${++liquidSelectCounter}`}-trigger`;
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', `${trigger.id}-menu`);
+    if (!hasLabel && select.getAttribute('aria-label')) trigger.setAttribute('aria-label', select.getAttribute('aria-label'));
+    else if (!hasLabel) trigger.setAttribute('aria-label', select.name || 'Select option');
+    const value = document.createElement('span');
+    value.className = 'liquid-select-value';
+    const chevron = document.createElement('span');
+    chevron.className = 'liquid-select-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML = '<svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>';
+    trigger.append(value, chevron);
+
+    const menu = document.createElement('div');
+    menu.className = 'liquid-select-menu';
+    menu.id = `${trigger.id}-menu`;
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-hidden', 'true');
+    const lens = document.createElement('span');
+    lens.className = 'liquid-select-lens';
+    lens.setAttribute('aria-hidden', 'true');
+    menu.append(lens);
+    wrapper.append(trigger, menu);
+
+    let open = false;
+    let pointer = null;
+    let holdTimer = 0;
+    let suppressClickUntil = 0;
+    let dragTarget = null;
+    let optionButtons = [];
+    let previousSelectLensY = null;
+    let selectLensResetTimer = 0;
+
+    function currentOptionButton() {
+      return optionButtons.find((button) => button.dataset.value === select.value && !button.disabled) || optionButtons.find((button) => !button.disabled) || null;
+    }
+
+    function placeLens(button, dragging = false) {
+      if (!button) return;
+      const top = button.offsetTop;
+      const height = button.offsetHeight;
+      const delta = previousSelectLensY === null ? 0 : top - previousSelectLensY;
+      lens.style.setProperty('--select-lens-y', `${top}px`);
+      lens.style.setProperty('--select-lens-h', `${height}px`);
+      window.clearTimeout(selectLensResetTimer);
+      if (dragging && Math.abs(delta) > 2) {
+        const stretch = Math.min(.13, .035 + Math.abs(delta) / 220 * .075);
+        lens.style.setProperty('--select-lens-sx', String(1 + stretch * .40));
+        lens.style.setProperty('--select-lens-sy', String(1 - stretch));
+        lens.classList.add('is-flowing');
+        selectLensResetTimer = window.setTimeout(() => {
+          lens.style.setProperty('--select-lens-sx', '1');
+          lens.style.setProperty('--select-lens-sy', '1');
+          lens.classList.remove('is-flowing');
+        }, 170);
+      } else if (!dragging) {
+        lens.style.setProperty('--select-lens-sx', '1');
+        lens.style.setProperty('--select-lens-sy', '1');
+        lens.classList.remove('is-flowing');
+      }
+      previousSelectLensY = top;
+      optionButtons.forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle('is-preview', selected);
+        item.classList.toggle('is-drag-target', dragging && selected);
+      });
+    }
+
+    function bindOptionButton(button) {
+      if (button.dataset.liquidSelectBound === 'true') return;
+      button.dataset.liquidSelectBound = 'true';
+      button.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (Date.now() < suppressClickUntil) return;
+        choose(button);
+      });
+      button.addEventListener('pointerenter', () => { if (!pointer && open) placeLens(button, false); });
+      button.addEventListener('focus', () => { if (open) placeLens(button, false); });
+      button.addEventListener('keydown', (event) => {
+        const enabled = optionButtons.filter((item) => !item.disabled);
+        const index = enabled.indexOf(button);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          enabled[(index + (event.key === 'ArrowDown' ? 1 : enabled.length - 1)) % enabled.length]?.focus();
+        } else if (event.key === 'Home' || event.key === 'End') {
+          event.preventDefault();
+          (event.key === 'Home' ? enabled[0] : enabled.at(-1))?.focus();
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          choose(button);
+          trigger.focus({ preventScroll: true });
+        } else if (event.key === 'Escape') {
+          event.preventDefault(); closeMenu(true);
+        }
+      });
+    }
+
+    function refreshOptions() {
+      const selectedValue = select.value;
+      optionButtons = [];
+      [...select.options].forEach((nativeOption, index) => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'liquid-select-option liquid-control';
+        option.dataset.value = nativeOption.value;
+        option.dataset.optionIndex = String(index);
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(nativeOption.selected));
+        option.disabled = nativeOption.disabled || (nativeOption.parentElement instanceof HTMLOptGroupElement && nativeOption.parentElement.disabled);
+        const copy = document.createElement('span');
+        copy.className = 'liquid-select-option-copy';
+        copy.textContent = selectText(nativeOption) || nativeOption.value;
+        const check = document.createElement('span');
+        check.className = 'liquid-select-option-check';
+        check.textContent = '✓';
+        check.setAttribute('aria-hidden', 'true');
+        option.append(copy, check);
+        optionButtons.push(option);
+      });
+      optionButtons.forEach(bindOptionButton);
+      menu.replaceChildren(lens, ...optionButtons);
+      previousSelectLensY = null;
+      syncValue();
+    }
+
+    function syncValue() {
+      const selected = select.selectedOptions?.[0] || select.options[0];
+      value.textContent = selectText(selected) || 'Choose…';
+      trigger.disabled = select.disabled;
+      wrapper.classList.toggle('is-disabled', select.disabled);
+      optionButtons.forEach((button) => {
+        const isSelected = button.dataset.value === select.value;
+        button.setAttribute('aria-selected', String(isSelected));
+        button.classList.toggle('is-selected', isSelected);
+      });
+      if (!pointer) placeLens(currentOptionButton(), false);
+    }
+
+    function positionMenu() {
+      wrapper.classList.remove('opens-upward');
+      const rect = wrapper.getBoundingClientRect();
+      const estimated = Math.min(menu.scrollHeight || optionButtons.length * 42 + 16, 280);
+      if (window.innerHeight - rect.bottom < estimated + 18 && rect.top > estimated + 18) wrapper.classList.add('opens-upward');
+    }
+
+    function openMenu(focus = false) {
+      if (open || select.disabled) return;
+      open = true;
+      positionMenu();
+      wrapper.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      menu.setAttribute('aria-hidden', 'false');
+      const selected = currentOptionButton();
+      requestAnimationFrame(() => placeLens(selected, false));
+      if (focus && selected) selected.focus({ preventScroll: true });
+    }
+
+    function closeMenu(returnFocus = false) {
+      if (!open) return;
+      open = false;
+      wrapper.classList.remove('is-open', 'is-liquid-dragging', 'opens-upward');
+      trigger.setAttribute('aria-expanded', 'false');
+      menu.setAttribute('aria-hidden', 'true');
+      optionButtons.forEach((button) => button.classList.remove('is-drag-target', 'is-preview'));
+      if (returnFocus) trigger.focus({ preventScroll: true });
+    }
+
+    function choose(button) {
+      if (!button || button.disabled) return;
+      const index = Number(button.dataset.optionIndex);
+      if (!Number.isInteger(index) || !select.options[index]) return;
+      select.selectedIndex = index;
+      select.dispatchEvent(new Event('input', { bubbles: true }));
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      syncValue();
+      wrapper.classList.add('is-committing');
+      closeMenu(false);
+      window.setTimeout(() => wrapper.classList.remove('is-committing'), 360);
+    }
+
+    function optionAtPoint(x, y) {
+      const hit = document.elementFromPoint(x, y)?.closest?.('.liquid-select-option');
+      return hit && menu.contains(hit) && !hit.disabled ? hit : null;
+    }
+
+    function beginPointer(event, origin, option = null) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (pointer || select.disabled) return;
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, origin, originOption: option, held: false, moved: false };
+      dragTarget = option;
+      origin.classList.add('is-liquid-pressed');
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(() => {
+        if (!pointer || pointer.moved) return;
+        pointer.held = true;
+        openMenu(false);
+        wrapper.classList.add('is-liquid-dragging');
+        if (pointer.originOption) {
+          dragTarget = pointer.originOption;
+          placeLens(dragTarget, true);
+        } else {
+          dragTarget = currentOptionButton();
+          placeLens(dragTarget, true);
+        }
+        if (navigator.vibrate) navigator.vibrate(7);
+      }, 245);
+    }
+
+    function resetPointer() {
+      if (pointer?.origin) pointer.origin.classList.remove('is-liquid-pressed', 'is-liquid-holding', 'is-liquid-sliding');
+      pointer = null;
+      dragTarget = null;
+      wrapper.classList.remove('is-liquid-dragging');
+    }
+
+    trigger.addEventListener('pointerdown', (event) => beginPointer(event, trigger));
+    menu.addEventListener('pointerdown', (event) => {
+      const option = event.target.closest('.liquid-select-option');
+      if (option && menu.contains(option)) beginPointer(event, option, option);
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      const delta = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+      if (!pointer.held && delta > 10) {
+        pointer.moved = true;
+        window.clearTimeout(holdTimer);
+      }
+      if (!pointer.held) return;
+      const hit = optionAtPoint(event.clientX, event.clientY);
+      if (hit && hit !== dragTarget) {
+        dragTarget = hit;
+        placeLens(hit, true);
+      }
+      event.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (event) => {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      window.clearTimeout(holdTimer);
+      const held = pointer.held;
+      const hit = held ? (optionAtPoint(event.clientX, event.clientY) || dragTarget) : null;
+      if (held) {
+        if (hit) choose(hit);
+        else closeMenu(false);
+        suppressClickUntil = Date.now() + 520;
+      }
+      resetPointer();
+    });
+
+    window.addEventListener('pointercancel', (event) => {
+      if (!pointer || pointer.id !== event.pointerId) return;
+      window.clearTimeout(holdTimer);
+      resetPointer();
+    });
+
+    trigger.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (Date.now() < suppressClickUntil) return;
+      if (open) closeMenu(false); else openMenu(false);
+    });
+
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault(); openMenu(true);
+      } else if (event.key === 'Escape') closeMenu(false);
+    });
+
+    select.addEventListener('change', syncValue);
+    select.addEventListener('input', syncValue);
+    select.addEventListener('invalid', () => { openMenu(true); trigger.focus({ preventScroll: true }); });
+    trigger.addEventListener('contextmenu', (event) => event.preventDefault());
+    menu.addEventListener('contextmenu', (event) => event.preventDefault());
+
+    document.addEventListener('pointerdown', (event) => {
+      if (open && !wrapper.contains(event.target)) closeMenu(false);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && open) closeMenu(true);
+    });
+    window.addEventListener('resize', () => { if (open) positionMenu(); }, { passive: true });
+
+    select.__liquidSelect = { refreshOptions, syncValue, openMenu, closeMenu };
+    refreshOptions();
+    return wrapper;
+  }
+
+  function setupLiquidSelects(root = document) {
+    if (!root) return;
+    const selects = [];
+    if (root instanceof HTMLSelectElement && root.classList.contains('glass-select')) selects.push(root);
+    if (root.querySelectorAll) selects.push(...root.querySelectorAll('select.glass-select'));
+    selects.forEach((select) => {
+      if (select.dataset.liquidEnhanced === 'true') {
+        select.__liquidSelect?.refreshOptions();
+      } else buildLiquidSelect(select);
+    });
+
+    if (!liquidSelectObserver && document.body && 'MutationObserver' in window) {
+      liquidSelectObserver = new MutationObserver((records) => {
+        const changedSelects = new Set();
+        records.forEach((record) => {
+          if (record.type !== 'childList') return;
+          if (record.target instanceof HTMLSelectElement && record.target.dataset.liquidEnhanced === 'true') {
+            changedSelects.add(record.target);
+          }
+          record.addedNodes.forEach((node) => {
+            if (node.nodeType !== Node.ELEMENT_NODE) return;
+            setupLiquidSelects(node);
+          });
+        });
+        changedSelects.forEach((select) => select.__liquidSelect?.refreshOptions());
+      });
+      liquidSelectObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function syncLiquidSelects(root = document) {
+    if (!root) return;
+    const selects = [];
+    if (root instanceof HTMLSelectElement && root.dataset.liquidEnhanced === 'true') selects.push(root);
+    if (root.querySelectorAll) selects.push(...root.querySelectorAll('select[data-liquid-enhanced="true"]'));
+    selects.forEach((select) => select.__liquidSelect?.syncValue());
+  }
+
+  function setupLiquidDragGroups(root = document) {
+    const groups = [];
+    if (root.matches?.('[data-liquid-drag-group]')) groups.push(root);
+    if (root.querySelectorAll) groups.push(...root.querySelectorAll('[data-liquid-drag-group]'));
+    groups.forEach((group) => {
+      if (group.dataset.liquidGroupBound === 'true') return;
+      group.dataset.liquidGroupBound = 'true';
+      const lens = document.createElement('span');
+      lens.className = 'liquid-group-lens';
+      lens.setAttribute('aria-hidden', 'true');
+      group.prepend(lens);
+      let press = null;
+      let holdTimer = 0;
+      let target = null;
+      let suppressOrigin = null;
+      let previousGroupCenter = null;
+      let groupMorphTimer = 0;
+
+      const controls = () => [...group.querySelectorAll('button:not(:disabled)')];
+      const moveLens = (button, dragging = false) => {
+        if (!button) return;
+        const parentRect = group.getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        const next = { x: rect.left - parentRect.left + rect.width / 2, y: rect.top - parentRect.top + rect.height / 2 };
+        const distance = previousGroupCenter ? Math.hypot(next.x - previousGroupCenter.x, next.y - previousGroupCenter.y) : 0;
+        lens.style.setProperty('--group-x', `${rect.left - parentRect.left}px`);
+        lens.style.setProperty('--group-y', `${rect.top - parentRect.top}px`);
+        lens.style.setProperty('--group-w', `${rect.width}px`);
+        lens.style.setProperty('--group-h', `${rect.height}px`);
+        window.clearTimeout(groupMorphTimer);
+        if (dragging && distance > 2) {
+          const stretch = Math.min(.12, .035 + distance / Math.max(140, rect.width * 2.6) * .085);
+          const horizontal = Math.abs(next.x - (previousGroupCenter?.x || next.x)) >= Math.abs(next.y - (previousGroupCenter?.y || next.y));
+          lens.style.setProperty('--group-sx', String(horizontal ? 1 + stretch : 1 - stretch * .3));
+          lens.style.setProperty('--group-sy', String(horizontal ? 1 - stretch * .3 : 1 + stretch));
+          lens.classList.add('is-flowing');
+          groupMorphTimer = window.setTimeout(() => {
+            lens.style.setProperty('--group-sx', '1');
+            lens.style.setProperty('--group-sy', '1');
+            lens.classList.remove('is-flowing');
+          }, 165);
+        } else if (!dragging) {
+          lens.style.setProperty('--group-sx', '1');
+          lens.style.setProperty('--group-sy', '1');
+          lens.classList.remove('is-flowing');
+        }
+        previousGroupCenter = next;
+        group.classList.toggle('is-liquid-group-dragging', dragging);
+      };
+
+      group.addEventListener('pointerdown', (event) => {
+        const button = event.target.closest('button:not(:disabled)');
+        if (!button || !group.contains(button) || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        press = { id: event.pointerId, start: button, x: event.clientX, y: event.clientY, held: false, moved: false };
+        target = button;
+        holdTimer = window.setTimeout(() => {
+          if (!press || press.moved) return;
+          press.held = true;
+          group.classList.add('is-liquid-group-dragging');
+          controls().forEach((item) => item.classList.toggle('is-liquid-drop-target', item === button));
+          moveLens(button, true);
+          if (navigator.vibrate) navigator.vibrate(6);
+        }, 245);
+      });
+
+      window.addEventListener('pointermove', (event) => {
+        if (!press || press.id !== event.pointerId) return;
+        if (!press.held && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
+          press.moved = true;
+          window.clearTimeout(holdTimer);
+        }
+        if (!press.held) return;
+        const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest('button:not(:disabled)');
+        if (hit && group.contains(hit) && hit !== target) {
+          target = hit;
+          controls().forEach((item) => item.classList.toggle('is-liquid-drop-target', item === hit));
+          moveLens(hit, true);
+        }
+        event.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener('pointerup', (event) => {
+        if (!press || press.id !== event.pointerId) return;
+        window.clearTimeout(holdTimer);
+        if (press.held && target && target !== press.start) {
+          suppressOrigin = press.start;
+          target.click();
+          window.setTimeout(() => { suppressOrigin = null; }, 360);
+        }
+        if (press.held) moveLens(target || press.start, false);
+        controls().forEach((item) => item.classList.remove('is-liquid-drop-target'));
+        group.classList.remove('is-liquid-group-dragging');
+        press = null;
+        target = null;
+      });
+      window.addEventListener('pointercancel', (event) => {
+        if (!press || press.id !== event.pointerId) return;
+        window.clearTimeout(holdTimer);
+        controls().forEach((item) => item.classList.remove('is-liquid-drop-target'));
+        group.classList.remove('is-liquid-group-dragging');
+        press = null; target = null;
+      });
+      group.addEventListener('click', (event) => {
+        if (!suppressOrigin) return;
+        const hit = event.target.closest('button');
+        if (hit === suppressOrigin && event.isTrusted) {
+          event.preventDefault(); event.stopImmediatePropagation();
+          suppressOrigin = null;
+        }
+      }, true);
+    });
+  }
+
   function bindLiquidButtons(root = document) {
     if (!root || root.__mpLiquidBound) return;
     root.__mpLiquidBound = true;
-    const selector = '.liquid-button, .liquid-interactive';
+    setupLiquidSelects(root);
+    setupLiquidDragGroups(root);
+
+    const selector = 'button:not(.nav-item), a[href], [role="button"]';
+    const enhance = (scope) => {
+      const controls = [];
+      if (scope.matches?.(selector)) controls.push(scope);
+      if (scope.querySelectorAll) controls.push(...scope.querySelectorAll(selector));
+      controls.forEach((control) => {
+        if (control.classList.contains('nav-item')) return;
+        control.classList.add('liquid-control');
+        if (!control.querySelector(':scope > .liquid-contact')) {
+          const contact = document.createElement('span');
+          contact.className = 'liquid-contact';
+          contact.setAttribute('aria-hidden', 'true');
+          control.append(contact);
+        }
+      });
+    };
+    enhance(root);
+
     root.addEventListener('pointerdown', (event) => {
-      const button = event.target.closest?.(selector);
-      if (!button || !root.contains(button) || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      const rect = button.getBoundingClientRect();
-      button.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
-      button.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
-      button.classList.add('is-pressed');
+      const control = event.target.closest?.(selector);
+      if (!control || !root.contains(control) || control.disabled || control.classList.contains('nav-item') || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      const rect = control.getBoundingClientRect();
+      control.style.setProperty('--liquid-contact-x', `${event.clientX - rect.left}px`);
+      control.style.setProperty('--liquid-contact-y', `${event.clientY - rect.top}px`);
+      control.style.setProperty('--liquid-contact-rx', `${Math.max(30, Math.min(110, rect.width * .55))}px`);
+      control.classList.remove('is-liquid-releasing', 'is-liquid-holding', 'is-liquid-sliding');
+      control.classList.add('is-liquid-pressed');
+      liquidControlPointer = { id: event.pointerId, control, x: event.clientX, y: event.clientY, moved: false, hold: false, hovered: null };
+      window.clearTimeout(control.__liquidHoldTimer);
+      control.__liquidHoldTimer = window.setTimeout(() => {
+        if (liquidControlPointer?.control !== control || liquidControlPointer.moved) return;
+        liquidControlPointer.hold = true;
+        control.classList.add('is-liquid-holding');
+      }, 245);
     }, true);
-    const release = () => root.querySelectorAll(`${selector}.is-pressed`).forEach((button) => button.classList.remove('is-pressed'));
+
+    window.addEventListener('pointermove', (event) => {
+      const state = liquidControlPointer;
+      if (!state || state.id !== event.pointerId) return;
+      const rect = state.control.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      state.control.style.setProperty('--liquid-contact-x', `${x}px`);
+      state.control.style.setProperty('--liquid-contact-y', `${y}px`);
+      const dx = event.clientX - state.x;
+      const dy = event.clientY - state.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 7) {
+        state.moved = true;
+        window.clearTimeout(state.control.__liquidHoldTimer);
+        state.control.classList.remove('is-liquid-holding');
+        state.control.classList.add('is-liquid-sliding');
+        const stretch = Math.min(.085, distance / Math.max(170, rect.width * 2.4) * .11);
+        const horizontal = Math.abs(dx) >= Math.abs(dy);
+        state.control.style.setProperty('--liquid-stretch-x', String(horizontal ? 1 + stretch : 1 - stretch * .35));
+        state.control.style.setProperty('--liquid-stretch-y', String(horizontal ? 1 - stretch * .34 : 1 + stretch));
+      }
+
+      // During a held slide, let the contact highlight travel onto the next
+      // button without auto-triggering it. Destructive actions stay deliberate.
+      if (state.hold) {
+        const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest?.(selector);
+        const next = hit && !hit.disabled && hit !== state.control ? hit : null;
+        if (state.hovered && state.hovered !== next) state.hovered.classList.remove('is-liquid-hovered');
+        state.hovered = next;
+        if (next) {
+          const targetRect = next.getBoundingClientRect();
+          next.style.setProperty('--liquid-contact-x', `${event.clientX - targetRect.left}px`);
+          next.style.setProperty('--liquid-contact-y', `${event.clientY - targetRect.top}px`);
+          next.classList.add('is-liquid-hovered');
+        }
+      }
+    }, { passive: true });
+
+    const release = (event) => {
+      const state = liquidControlPointer;
+      if (!state || (event?.pointerId !== undefined && state.id !== event.pointerId)) return;
+      window.clearTimeout(state.control.__liquidHoldTimer);
+      state.control.classList.remove('is-liquid-pressed', 'is-liquid-holding', 'is-liquid-sliding');
+      state.control.classList.add('is-liquid-releasing');
+      state.hovered?.classList.remove('is-liquid-hovered');
+      state.control.style.setProperty('--liquid-stretch-x', '1');
+      state.control.style.setProperty('--liquid-stretch-y', '1');
+      const control = state.control;
+      window.setTimeout(() => control.classList.remove('is-liquid-releasing'), 420);
+      liquidControlPointer = null;
+    };
     window.addEventListener('pointerup', release, { passive: true });
     window.addEventListener('pointercancel', release, { passive: true });
-    window.addEventListener('blur', release, { passive: true });
+    window.addEventListener('blur', () => release(), { passive: true });
+
+    if (!liquidControlObserver && 'MutationObserver' in window) {
+      liquidControlObserver = new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        enhance(node);
+        setupLiquidSelects(node);
+        setupLiquidDragGroups(node);
+      })));
+      liquidControlObserver.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   window.MP = {
@@ -660,6 +1291,6 @@
     STATUS, PRIORITY, escapeHTML, formatDate, relativeTime, formatPercent,
     progress, progressForMember, trackStats, setBar, statusPill, showToast,
     loadData, subscribeToChanges, setPreviewMode, setupThemeToggle, setupLiquidNavigation,
-    setActivePanel, bindLiquidButtons
+    setActivePanel, bindLiquidButtons, setupLiquidSelects, syncLiquidSelects
   };
 })();

@@ -12,12 +12,13 @@
   <link rel="stylesheet" href="/assets/css/liquid.css?v=4.3">
   <link rel="stylesheet" href="/assets/css/refined-liquid.css?v=4.3">
   <link rel="stylesheet" href="/assets/css/liquid-experience.css?v=4.3">
-  <link rel="stylesheet" href="/assets/css/precision-liquid.css?v=4.4">
+  <link rel="stylesheet" href="/assets/css/precision-liquid.css?v=4.6">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/assets/js/config.js"></script>
   <script defer src="/assets/js/demo-data.js"></script>
-  <script defer src="/assets/js/shared.js?v=4.4"></script>
+  <script defer src="/assets/js/shared.js?v=4.6"></script>
   <script defer src="/assets/js/admin.js?v=4.2"></script>
+  <link rel="stylesheet" href="/assets/css/liquid-unified.css?v=4.6">
 </head>
 <body data-portal="admin" data-preview="auto">
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div><div class="noise-layer"></div>
@@ -99,7 +100,7 @@
             <div class="section-heading compact-heading"><div><span class="eyebrow">NEEDS ATTENTION</span><h2>Pending work</h2><p>Task yang belum selesai atau masih dalam proses.</p></div><button class="text-button" data-go="tasks" type="button">Open task manager ↗</button></div><div id="attentionTasks" class="attention-list"></div>
           </section>
 
-          <section class="page-panel" data-panel="tasks"><div class="page-heading"><div><span class="eyebrow">OPERATIONS / TASKS</span><h1>Task <em>manager.</em></h1><p>Tambah, edit, hapus, dan ubah status pekerjaan tiap anggota.</p></div><button class="primary-button compact liquid-button" id="addTaskButton" type="button">+ New task</button></div><div class="filter-bar glass-panel"><div class="filter-pills" id="trackFilters"><button class="filter-pill is-active" data-track="all" type="button">All tracks</button><button class="filter-pill" data-track="cli" type="button">CLI / Shell</button><button class="filter-pill" data-track="gui" type="button">GUI / Web</button></div><select class="glass-select" id="memberFilter"><option value="all">All members</option></select><select class="glass-select" id="statusFilter"><option value="all">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="review">Review</option><option value="done">Done</option></select><input class="glass-input search-input" id="taskSearch" type="search" placeholder="Search task…"></div><div class="task-count-line" id="taskResultCount"></div><div id="adminTaskList" class="admin-task-list"></div></section>
+          <section class="page-panel" data-panel="tasks"><div class="page-heading"><div><span class="eyebrow">OPERATIONS / TASKS</span><h1>Task <em>manager.</em></h1><p>Tambah, edit, hapus, dan ubah status pekerjaan tiap anggota.</p></div><button class="primary-button compact liquid-button" id="addTaskButton" type="button">+ New task</button></div><div class="filter-bar glass-panel"><div class="filter-pills" id="trackFilters" data-liquid-drag-group><button class="filter-pill is-active" data-track="all" type="button">All tracks</button><button class="filter-pill" data-track="cli" type="button">CLI / Shell</button><button class="filter-pill" data-track="gui" type="button">GUI / Web</button></div><select class="glass-select" id="memberFilter"><option value="all">All members</option></select><select class="glass-select" id="statusFilter"><option value="all">All statuses</option><option value="todo">To do</option><option value="in_progress">In progress</option><option value="review">Review</option><option value="done">Done</option></select><input class="glass-input search-input" id="taskSearch" type="search" placeholder="Search task…"></div><div class="task-count-line" id="taskResultCount"></div><div id="adminTaskList" class="admin-task-list"></div></section>
 
           <section class="page-panel" data-panel="members"><div class="page-heading"><div><span class="eyebrow">PEOPLE / OWNERSHIP</span><h1>Team <em>directory.</em></h1><p>Kelola anggota dan pemilik modul sesuai pembagian tugas resmi.</p></div><button class="primary-button compact liquid-button" id="addMemberButton" type="button">+ Add member</button></div><div id="adminMemberDirectory" class="team-directory"></div></section>
 

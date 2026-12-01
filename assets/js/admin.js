@@ -140,6 +140,8 @@
       filter.innerHTML = '<option value="all">All members</option>' + data.members.map((member) => `<option value="${member.id}">${MP.escapeHTML(member.display_name)}</option>`).join('');
       filter.value = current;
     }
+    MP.setupLiquidSelects(document);
+    MP.syncLiquidSelects(document);
   }
 
   function taskCard(task) {
@@ -164,6 +166,8 @@
     });
     $('taskResultCount').textContent = `${rows.length} task${rows.length === 1 ? '' : 's'} · ${track === 'all' ? 'All tracks' : track.toUpperCase()}`;
     $('adminTaskList').innerHTML = rows.length ? rows.map(taskCard).join('') : '<div class="empty-state glass-card">Tidak ada task yang cocok dengan filter ini.</div>';
+    MP.setupLiquidSelects($('adminTaskList'));
+    MP.syncLiquidSelects($('adminTaskList'));
   }
 
   function renderActivity() {
@@ -180,6 +184,7 @@
     form.elements.project_description.value = data.settings.project_description || '';
     form.elements.project_status.value = data.settings.project_status || 'In Development';
     form.elements.target_date.value = data.settings.target_date || '';
+    MP.syncLiquidSelects(form);
   }
 
   async function refreshData() {
@@ -222,6 +227,7 @@
     form.elements.status.value = task?.status || 'todo';
     form.elements.due_date.value = task?.due_date || '';
     form.elements.evidence_url.value = task?.evidence_url || '';
+    MP.syncLiquidSelects(form);
     $('taskDialog').showModal();
   }
 
@@ -277,6 +283,7 @@
     form.elements.bio.value = member?.bio || '';
     form.elements.sort_order.value = member?.sort_order ?? (data.members.length + 1) * 10;
     form.elements.is_active.checked = member ? member.is_active : true;
+    MP.syncLiquidSelects(form);
     $('memberDialog').showModal();
   }
 

@@ -1,0 +1,623 @@
+/* MINI POS Project Pulse V4.5 — unified, touch-led liquid interaction system.
+   Inspired by public Liquid Glass / HyperOS motion principles; original web implementation. */
+:root {
+  --fluid-ease: cubic-bezier(.2,.88,.24,1);
+  --fluid-spring: cubic-bezier(.18,1.18,.32,1);
+  --fluid-transition: 420ms;
+  --fluid-cyan: 72, 181, 211;
+  --fluid-blue: 91, 159, 209;
+}
+
+/* One visual language for every real action control. Navigation has its own shared lens. */
+.liquid-control {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: var(--liquid-contact-x, 50%) var(--liquid-contact-y, 50%);
+  transition: transform 420ms var(--fluid-spring),
+              border-color 360ms var(--fluid-ease),
+              box-shadow 420ms var(--fluid-ease),
+              filter 360ms var(--fluid-ease);
+}
+.liquid-control > .liquid-contact {
+  position: absolute;
+  z-index: 0;
+  left: var(--liquid-contact-x, 50%);
+  top: var(--liquid-contact-y, 50%);
+  width: calc(var(--liquid-contact-rx, 64px) * 2.2);
+  height: calc(var(--liquid-contact-rx, 64px) * 2.2);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%,-50%) scale(.28,.38);
+  background: radial-gradient(circle,
+    rgba(var(--fluid-cyan),.24) 0%,
+    rgba(var(--fluid-blue),.13) 34%,
+    rgba(255,255,255,.075) 52%,
+    transparent 72%);
+  filter: blur(7px);
+  mix-blend-mode: screen;
+  transition: opacity 260ms ease,
+              transform 620ms var(--fluid-spring),
+              left 95ms linear, top 95ms linear;
+}
+.liquid-control > :not(.liquid-contact) { position: relative; z-index: 1; }
+.liquid-control.is-liquid-pressed {
+  transform: translate3d(0,1px,0) scale(.975,.982);
+  filter: saturate(1.12) brightness(1.035);
+  transition-duration: 120ms;
+}
+.liquid-control.is-liquid-pressed > .liquid-contact,
+.liquid-control.is-liquid-holding > .liquid-contact,
+.liquid-control.is-liquid-sliding > .liquid-contact {
+  opacity: .92;
+  transform: translate(-50%,-50%) scale(1.08,1.08);
+}
+.liquid-control.is-liquid-holding {
+  transform: translate3d(0,1px,0) scale(.966,.978);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.56),
+              0 4px 16px rgba(49,129,157,.10);
+}
+.liquid-control.is-liquid-holding > .liquid-contact {
+  transform: translate(-50%,-50%) scale(1.52,1.22);
+  filter: blur(10px);
+}
+.liquid-control.is-liquid-sliding {
+  transform: translate3d(0,0,0) scale(var(--liquid-stretch-x,1),var(--liquid-stretch-y,1));
+}
+.liquid-control.is-liquid-sliding > .liquid-contact {
+  opacity: .82;
+  transform: translate(-50%,-50%) scale(1.36,.88);
+}
+.liquid-control.is-liquid-releasing > .liquid-contact {
+  opacity: 0;
+  transform: translate(-50%,-50%) scale(1.92,1.52);
+  transition-duration: 410ms;
+}
+.liquid-control:focus-visible {
+  outline: 2px solid rgba(var(--fluid-cyan),.76);
+  outline-offset: 3px;
+}
+.liquid-control:disabled,
+.liquid-control[aria-disabled="true"] { cursor: not-allowed; filter: saturate(.55); }
+
+/* The tab lens behaves like a soft piece of glass: a little stretch between stops,
+   then a short spring settle. No continuous heavy blur/filter loop is used. */
+.nav-lens {
+  transform: translate3d(var(--lens-x,0),var(--lens-y,0),0)
+             scale(var(--lens-sx,1),var(--lens-sy,1)) !important;
+  transform-origin: center;
+  will-change: transform, width, height;
+  transition: transform 380ms var(--fluid-spring),
+              width 300ms var(--fluid-ease),
+              height 300ms var(--fluid-ease),
+              border-radius 360ms var(--fluid-spring),
+              box-shadow 340ms var(--fluid-ease),
+              background 340ms var(--fluid-ease);
+}
+.primary-nav.is-reordering .nav-lens {
+  transform: translate3d(var(--lens-x,0),var(--lens-y,0),0)
+             scale(var(--lens-sx,1.07),var(--lens-sy,.96)) !important;
+  transition: transform 300ms var(--fluid-spring),
+              border-radius 320ms var(--fluid-spring),
+              box-shadow 320ms var(--fluid-ease),
+              background 320ms var(--fluid-ease) !important;
+  border-radius: 21px 16px 20px 16px;
+  filter: saturate(1.25) brightness(1.035);
+}
+.nav-lens.is-fluid-morph { border-radius: 23px 15px 21px 16px; }
+.nav-item.is-dragging { transform: scale(.965); }
+.nav-item.drag-over .nav-icon svg {
+  transform: scale(1.16);
+  transition: transform 260ms var(--fluid-spring), filter 260ms var(--fluid-ease);
+}
+
+/* Unified Clear Glass select for all Admin dropdowns. The native select remains the
+   form's source of truth; this is only its accessible visual/interaction layer. */
+.liquid-native-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  white-space: nowrap !important;
+}
+.liquid-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.liquid-field.full-field { grid-column: 1 / -1; }
+.liquid-field-label { display: block; color: var(--muted, #6b8091); font-size: 9px; font-weight: 650; cursor: default; }
+.liquid-select {
+  --select-radius: 14px;
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  width: 100%;
+  align-items: center;
+  isolation: isolate;
+}
+.liquid-select-trigger {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid rgba(106,151,174,.28);
+  border-radius: var(--select-radius);
+  color: var(--ink, #183247);
+  background: linear-gradient(132deg,rgba(255,255,255,.36),rgba(255,255,255,.13) 52%,rgba(197,232,244,.12));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.82),
+              inset 0 -1px 0 rgba(78,135,160,.08),
+              0 4px 14px rgba(44,94,117,.055);
+  backdrop-filter: blur(19px) saturate(185%);
+  -webkit-backdrop-filter: blur(19px) saturate(185%);
+  text-align: left;
+  font: 600 10px/1.3 "DM Sans",sans-serif;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.liquid-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liquid-select-chevron { display: inline-grid; place-items: center; flex: 0 0 auto; opacity: .72; transition: transform 360ms var(--fluid-spring); }
+.liquid-select-chevron svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.liquid-select.is-open .liquid-select-chevron { transform: rotate(180deg); }
+.liquid-select-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.liquid-select-menu {
+  position: absolute;
+  z-index: 800;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max(100%, 188px);
+  max-width: min(260px, calc(100vw - 28px));
+  max-height: min(290px, 48dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(94,147,173,.28) transparent;
+  padding: 7px;
+  border-radius: 19px;
+  border: 1px solid rgba(255,255,255,.74);
+  background: linear-gradient(145deg,rgba(255,255,255,.58),rgba(236,248,252,.37) 52%,rgba(213,238,246,.30));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.96),
+              inset 0 -1px 0 rgba(87,144,169,.10),
+              0 16px 42px rgba(35,82,105,.20);
+  backdrop-filter: blur(30px) saturate(205%);
+  -webkit-backdrop-filter: blur(30px) saturate(205%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0,-8px,0) scale(.975);
+  transform-origin: top center;
+  transition: opacity 170ms ease, visibility 170ms ease,
+              transform 380ms var(--fluid-spring);
+}
+.liquid-select.is-open .liquid-select-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0,0,0) scale(1);
+}
+.liquid-select.opens-upward .liquid-select-menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom center;
+}
+.liquid-select-lens {
+  position: absolute;
+  z-index: 0;
+  left: 7px;
+  right: 7px;
+  top: var(--select-lens-y,7px);
+  height: var(--select-lens-h,38px);
+  border-radius: 12px;
+  border: 1px solid rgba(78,150,177,.27);
+  background: linear-gradient(125deg,rgba(255,255,255,.72),rgba(143,211,231,.30) 52%,rgba(189,225,235,.22));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98),
+              0 4px 13px rgba(59,128,154,.12);
+  pointer-events: none;
+  transform: scale(.985,1);
+  transition: top 360ms var(--fluid-spring), height 240ms var(--fluid-ease),
+              transform 340ms var(--fluid-spring), border-radius 300ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease);
+}
+.liquid-select-lens.is-flowing,
+.liquid-select.is-liquid-dragging .liquid-select-lens {
+  transform: scale(1.015,.96);
+  border-radius: 15px 11px 14px 10px;
+  box-shadow: inset 0 1px 0 #fff, 0 7px 20px rgba(49,133,162,.19), 0 0 16px rgba(105,190,213,.10);
+}
+.liquid-select-option {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #244458;
+  font: 600 10px/1.35 "DM Sans",sans-serif;
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.liquid-select-option-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liquid-select-option-check { flex: 0 0 auto; opacity: 0; transform: scale(.55); color: #197a9b; transition: opacity 180ms ease, transform 320ms var(--fluid-spring); }
+.liquid-select-option.is-selected .liquid-select-option-check { opacity: 1; transform: scale(1); }
+.liquid-select-option.is-preview { color: #10394d; }
+.liquid-select-option.is-drag-target { transform: scale(.985); }
+.liquid-select.is-committing .liquid-select-trigger { transform: scale(.975); }
+
+/* Admin task status and filter select sizing. */
+.filter-bar > .liquid-select { flex: 1 1 150px; min-width: 0; }
+.admin-task-actions > .liquid-select { flex: 1 1 130px; min-width: 116px; width: auto; }
+.admin-task-actions .liquid-select-trigger { min-height: 34px; padding: 7px 9px; font-size: 9px; border-radius: 11px; }
+.admin-task-actions .liquid-select-menu { width: max(100%,168px); }
+
+/* A shared glide lens for segmented filter buttons. */
+.filter-pills { position: relative; isolation: isolate; }
+.liquid-group-lens {
+  position: absolute;
+  z-index: 0;
+  top: var(--group-y,0);
+  left: var(--group-x,0);
+  width: var(--group-w,0);
+  height: var(--group-h,0);
+  pointer-events: none;
+  border-radius: 13px;
+  opacity: 0;
+  background: linear-gradient(130deg,rgba(255,255,255,.34),rgba(120,198,220,.20) 58%,rgba(175,216,231,.13));
+  border: 1px solid rgba(87,157,184,.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.83), 0 5px 15px rgba(50,120,148,.10);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  transform: scale(.96);
+  transition: opacity 150ms ease, transform 360ms var(--fluid-spring),
+              left 300ms var(--fluid-spring), top 300ms var(--fluid-spring),
+              width 260ms var(--fluid-ease), height 260ms var(--fluid-ease);
+}
+.filter-pills.is-liquid-group-dragging .liquid-group-lens { opacity: 1; transform: scale(1.02); }
+.filter-pills.is-liquid-group-dragging .filter-pill { position: relative; z-index: 1; }
+.filter-pill.is-liquid-drop-target { color: var(--ink) !important; transform: scale(.975); }
+
+/* Light surfaces get clean blue-cyan refraction rather than violet tint. */
+html[data-theme="light"] .nav-lens {
+  background: linear-gradient(132deg,rgba(255,255,255,.88),rgba(160,222,239,.48) 44%,rgba(193,229,238,.34) 100%) !important;
+  border-color: rgba(67,145,174,.36) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.98),
+              inset 0 -1px 0 rgba(65,136,163,.14),
+              0 7px 18px rgba(55,130,157,.20),
+              0 0 20px rgba(104,190,214,.15) !important;
+  backdrop-filter: blur(24px) saturate(220%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(220%) !important;
+}
+html[data-theme="light"] .nav-lens::after {
+  background: linear-gradient(125deg,rgba(255,255,255,.96),rgba(255,255,255,.18) 38%,transparent 66%,rgba(119,204,224,.20)) !important;
+  opacity: .98 !important;
+}
+html[data-theme="light"] .primary-nav.is-reordering .nav-lens {
+  box-shadow: inset 0 1.5px 0 #fff, 0 9px 24px rgba(44,128,159,.28), 0 0 24px rgba(93,188,215,.22) !important;
+}
+html[data-theme="dark"] .nav-lens {
+  background: linear-gradient(132deg,rgba(190,226,247,.23),rgba(113,170,210,.16) 54%,rgba(116,187,202,.12)) !important;
+  border-color: rgba(213,238,250,.30) !important;
+}
+
+html[data-theme="light"] .liquid-select-trigger {
+  color: #17384b;
+  border-color: rgba(66,133,160,.30);
+  background: linear-gradient(132deg,rgba(255,255,255,.52),rgba(230,247,251,.25) 55%,rgba(190,227,238,.20));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.96), inset 0 -1px 0 rgba(68,137,163,.08), 0 4px 15px rgba(48,103,127,.09);
+}
+html[data-theme="light"] .liquid-select-menu {
+  border-color: rgba(255,255,255,.90);
+  background: linear-gradient(145deg,rgba(255,255,255,.73),rgba(237,249,252,.58) 52%,rgba(212,239,246,.48));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(78,141,166,.10), 0 17px 42px rgba(37,91,115,.18);
+}
+html[data-theme="light"] .liquid-select-lens {
+  border-color: rgba(60,145,174,.31);
+  background: linear-gradient(125deg,rgba(255,255,255,.88),rgba(139,209,230,.40) 55%,rgba(187,228,239,.32));
+  box-shadow: inset 0 1px 0 #fff, 0 5px 16px rgba(50,127,153,.16);
+}
+html[data-theme="light"] .liquid-select-option { color: #1c4055; }
+html[data-theme="light"] .liquid-select-option.is-preview { color: #0b344a; }
+html[data-theme="light"] .liquid-select-option-check { color: #087da0; }
+html[data-theme="dark"] .liquid-select-trigger {
+  color: #e8f4ff;
+  border-color: rgba(190,219,240,.20);
+  background: linear-gradient(130deg,rgba(34,59,82,.48),rgba(13,31,50,.35) 56%,rgba(44,57,82,.32));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 5px 16px rgba(0,5,16,.16);
+}
+html[data-theme="dark"] .liquid-select-menu {
+  border-color: rgba(199,225,244,.22);
+  background: linear-gradient(145deg,rgba(26,49,70,.88),rgba(10,26,44,.88) 56%,rgba(27,39,62,.88));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 18px 42px rgba(0,0,0,.38);
+}
+html[data-theme="dark"] .liquid-select-lens {
+  border-color: rgba(199,229,247,.28);
+  background: linear-gradient(125deg,rgba(159,210,236,.22),rgba(96,154,194,.15) 55%,rgba(112,179,191,.12));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 5px 16px rgba(0,0,0,.20);
+}
+html[data-theme="dark"] .liquid-select-option { color: #e5f2fc; }
+html[data-theme="dark"] .liquid-select-option.is-preview { color: #fff; }
+html[data-theme="dark"] .liquid-select-option-check { color: #8edcf0; }
+
+@container stage (max-width:640px) {
+  .liquid-field { gap: 6px; }
+  .liquid-select { width: 100%; min-width: 0; }
+  .liquid-select-trigger { min-height: 42px; padding: 10px 11px; }
+  .filter-bar > .liquid-select { width: calc(50% - 5px); flex: 1 1 calc(50% - 5px); }
+  .admin-task-actions > .liquid-select { width: auto; flex: 1 1 0; }
+  .liquid-select-menu { max-height: min(265px, 44dvh); }
+}
+@container stage (max-width:380px) {
+  .liquid-select-trigger { font-size: 9px; padding-inline: 9px; }
+  .liquid-select-option { font-size: 9px; }
+}
+@media (hover:hover) and (pointer:fine) {
+  .liquid-control:not(:disabled):hover > .liquid-contact { opacity: .28; transform: translate(-50%,-50%) scale(.9); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .liquid-control, .liquid-control > .liquid-contact,
+  .nav-lens, .liquid-select-menu, .liquid-select-lens,
+  .liquid-group-lens { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* V4.5 interaction refinement: continuous, soft liquid travel shared by every control. */
+:root {
+  --fluid-ease: cubic-bezier(.16, .86, .24, 1);
+  --fluid-spring: cubic-bezier(.18, .92, .26, 1.08);
+}
+
+.liquid-control {
+  transition: transform 360ms var(--fluid-spring),
+              border-color 300ms var(--fluid-ease),
+              box-shadow 360ms var(--fluid-ease),
+              filter 300ms var(--fluid-ease);
+}
+.liquid-control > .liquid-contact {
+  transition: opacity 180ms ease,
+              transform 430ms var(--fluid-spring),
+              left 70ms linear, top 70ms linear,
+              filter 300ms var(--fluid-ease);
+}
+.liquid-control.is-liquid-pressed {
+  transform: translate3d(0, .7px, 0) scale(.972, .982);
+  transition-duration: 105ms;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.52),
+              inset 0 -1px 0 rgba(57,133,157,.08),
+              0 3px 12px rgba(54,130,153,.10);
+}
+.liquid-control.is-liquid-holding {
+  transform: translate3d(0, 1px, 0) scale(.963, .976);
+  transition-duration: 140ms;
+}
+.liquid-control.is-liquid-sliding {
+  transform: translate3d(0, 0, 0) scale(var(--liquid-stretch-x,1),var(--liquid-stretch-y,1));
+  transition-duration: 115ms;
+}
+.liquid-control.is-liquid-hovered {
+  transform: scale(.982);
+  border-color: rgba(74,164,190,.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.70), 0 5px 17px rgba(57,143,170,.15);
+}
+.liquid-control.is-liquid-hovered > .liquid-contact {
+  opacity: .9;
+  transform: translate(-50%,-50%) scale(1.12,1.08);
+}
+.liquid-control.is-liquid-releasing {
+  transition: transform 390ms var(--fluid-spring), box-shadow 390ms var(--fluid-ease);
+}
+html[data-theme="light"] .liquid-control > .liquid-contact {
+  background: radial-gradient(circle,
+    rgba(47,157,191,.31) 0%,
+    rgba(97,188,211,.24) 32%,
+    rgba(189,229,239,.18) 54%, transparent 74%);
+  mix-blend-mode: multiply;
+  filter: blur(5px);
+}
+html[data-theme="dark"] .liquid-control > .liquid-contact {
+  background: radial-gradient(circle,
+    rgba(99,208,230,.27) 0%,
+    rgba(103,174,221,.18) 38%,
+    rgba(218,239,255,.08) 55%, transparent 74%);
+  mix-blend-mode: screen;
+}
+
+/* A real stretch-and-release path for the dock lens while crossing tabs. */
+.nav-lens[data-motion="drag"] {
+  transition: transform 355ms var(--fluid-spring),
+              width 285ms var(--fluid-ease),
+              height 285ms var(--fluid-ease),
+              border-radius 310ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease),
+              background 300ms var(--fluid-ease) !important;
+}
+.nav-lens {
+  transition: transform 380ms var(--fluid-spring),
+              width 300ms var(--fluid-ease),
+              height 300ms var(--fluid-ease),
+              border-radius 330ms var(--fluid-spring),
+              box-shadow 340ms var(--fluid-ease),
+              background 320ms var(--fluid-ease);
+}
+.nav-lens.is-fluid-morph {
+  border-radius: 26px 17px 24px 16px;
+  filter: saturate(1.18) brightness(1.035);
+}
+.primary-nav.is-reordering .nav-lens {
+  transition: transform 355ms var(--fluid-spring),
+              width 285ms var(--fluid-ease), height 285ms var(--fluid-ease),
+              border-radius 310ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease) !important;
+}
+
+/* Custom selects and the device picker use the same viscous lens timing. */
+.liquid-select-lens,
+.view-menu-lens {
+  transform: scale(var(--select-lens-sx,1),var(--select-lens-sy,1));
+  transform-origin: center;
+  transition: top 355ms var(--fluid-spring),
+              height 255ms var(--fluid-ease),
+              transform 355ms var(--fluid-spring),
+              border-radius 300ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease);
+}
+.view-menu-lens {
+  transform: scale(var(--menu-lens-sx,1),var(--menu-lens-sy,1));
+}
+.liquid-select-lens.is-flowing,
+.view-menu-lens.is-flowing {
+  border-radius: 15px 11px 14px 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98),
+              0 8px 21px rgba(52,139,166,.18),
+              0 0 14px rgba(99,190,212,.12);
+}
+.view-picker.is-liquid-dragging .view-menu-lens {
+  transition: top 355ms var(--fluid-spring), transform 355ms var(--fluid-spring),
+              border-radius 300ms var(--fluid-spring), box-shadow 300ms var(--fluid-ease);
+}
+html[data-theme="light"] .view-menu-lens {
+  background: linear-gradient(125deg, rgba(255,255,255,.92), rgba(154,216,233,.38) 58%, rgba(209,237,244,.30)) !important;
+  border-color: rgba(66,148,176,.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.99), 0 5px 16px rgba(57,135,160,.16) !important;
+}
+html[data-theme="light"] .view-menu-lens.is-flowing {
+  box-shadow: inset 0 1px 0 #fff, 0 8px 22px rgba(44,137,165,.24), 0 0 18px rgba(101,195,218,.18) !important;
+}
+html[data-theme="light"] .nav-lens.is-fluid-morph {
+  box-shadow: inset 0 1.5px 0 #fff,
+              inset 0 -1px 0 rgba(68,145,170,.19),
+              0 10px 26px rgba(46,133,161,.27),
+              0 0 22px rgba(92,190,213,.20) !important;
+}
+html[data-theme="dark"] .nav-lens.is-fluid-morph {
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.35),
+              0 10px 26px rgba(0,0,0,.30),
+              0 0 18px rgba(109,186,219,.12) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-control, .liquid-control > .liquid-contact,
+  .nav-lens, .liquid-select-lens, .view-menu-lens,
+  .liquid-select-menu, .liquid-group-lens {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+/* Gesture surface rules: allow intentional hold/slide on controls without turning
+   ordinary form actions into unsafe drag-to-activate actions. */
+.liquid-control {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.primary-nav[data-sortable-nav] { touch-action: none; }
+.view-picker-trigger, .view-mode-option,
+.liquid-select-trigger, .liquid-select-option,
+.filter-pills[data-liquid-drag-group] { touch-action: none !important; }
+.view-picker-trigger, .view-mode-option { -webkit-touch-callout: none; }
+
+/* A flowing edge highlights the hand-off between neighbouring menu targets. */
+.nav-lens.is-fluid-morph::after {
+  background: linear-gradient(110deg,
+    rgba(255,255,255,.98) 0%,
+    rgba(255,255,255,.34) 28%,
+    rgba(115,204,225,.22) 58%,
+    transparent 78%);
+  opacity: 1;
+  animation: liquidSpecularTravel 440ms var(--fluid-ease) both;
+}
+@keyframes liquidSpecularTravel {
+  from { transform: translateX(-13%) scaleX(.82); opacity: .48; }
+  45% { opacity: 1; }
+  to { transform: translateX(13%) scaleX(1.06); opacity: .78; }
+}
+.liquid-select.is-liquid-dragging .liquid-select-trigger,
+.view-picker.is-liquid-dragging .view-picker-trigger {
+  transform: scale(.972,.984);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 6px 18px rgba(57,140,164,.14);
+}
+.liquid-select.is-liquid-dragging .liquid-select-lens,
+.view-picker.is-liquid-dragging .view-menu-lens {
+  filter: saturate(1.16) brightness(1.025);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-lens.is-fluid-morph::after { animation: none !important; }
+}
+
+/* Keep the live stretch variables above legacy drag-state rules in the cascade. */
+.liquid-select.is-liquid-dragging .liquid-select-lens.is-flowing {
+  transform: scale(var(--select-lens-sx,1.05),var(--select-lens-sy,.95)) !important;
+}
+.view-picker.is-liquid-dragging .view-menu-lens.is-flowing {
+  transform: scale(var(--menu-lens-sx,1.05),var(--menu-lens-sy,.95)) !important;
+}
+
+/* Separate travel (position) from deformation (scale) so the glass can glide
+   between tabs while its silhouette briefly stretches and relaxes. */
+.nav-lens {
+  left: var(--lens-x,0);
+  top: var(--lens-y,0);
+  width: var(--lens-w,100%);
+  height: var(--lens-h,48px);
+  transform: scale(var(--lens-sx,1),var(--lens-sy,1)) !important;
+  transition: left 345ms var(--fluid-spring),
+              top 345ms var(--fluid-spring),
+              width 290ms var(--fluid-ease),
+              height 290ms var(--fluid-ease),
+              transform 185ms var(--fluid-spring),
+              border-radius 310ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease),
+              background 320ms var(--fluid-ease);
+}
+.nav-lens[data-motion="instant"] { transition: none !important; }
+.nav-lens[data-motion="drag"] {
+  transition: left 345ms var(--fluid-spring),
+              top 345ms var(--fluid-spring),
+              width 290ms var(--fluid-ease),
+              height 290ms var(--fluid-ease),
+              transform 185ms var(--fluid-spring),
+              border-radius 310ms var(--fluid-spring),
+              box-shadow 300ms var(--fluid-ease) !important;
+}
+.primary-nav.is-reordering .nav-lens {
+  left: var(--lens-x,0);
+  top: var(--lens-y,0);
+  width: var(--lens-w,100%);
+  height: var(--lens-h,48px);
+  transform: scale(var(--lens-sx,1.04),var(--lens-sy,.97)) !important;
+}
+
+.liquid-group-lens {
+  transform: scale(var(--group-sx,.96),var(--group-sy,.96));
+  transition: left 330ms var(--fluid-spring), top 330ms var(--fluid-spring),
+              width 260ms var(--fluid-ease), height 260ms var(--fluid-ease),
+              transform 185ms var(--fluid-spring), opacity 150ms ease,
+              border-radius 280ms var(--fluid-spring), box-shadow 280ms var(--fluid-ease);
+}
+.filter-pills.is-liquid-group-dragging .liquid-group-lens {
+  transform: scale(var(--group-sx,1.04),var(--group-sy,.97));
+}
+.liquid-group-lens.is-flowing { border-radius: 16px 11px 15px 12px; }

@@ -1,16 +1,21 @@
-MINI POS PROJECT PULSE V4.4 — PATCH ONLY
+MINI POS PROJECT PULSE — V4.5 PATCH ONLY
 
-Copy the contents of this ZIP into your existing mini-pos-project-control folder and replace the listed files.
+Cara menerapkan:
+1. Backup folder project yang sekarang.
+2. Ekstrak ZIP ke folder yang menjadi parent dari folder mini-pos-project-control, atau salin folder mini-pos-project-control/assets dan mini-pos-project-control/index.html / command-center-admin/index.html ke project yang sudah ada.
+3. Pilih Replace untuk file yang sama.
+4. Jangan menghapus atau mengganti assets/js/config.js. Patch ini memang tidak menyertakan config.js.
+5. Jangan menjalankan ulang SQL Supabase. Patch ini tidak mengubah skema, RLS, Auth, atau seed database.
+6. Jalankan project lokal dan periksa User serta Admin.
+7. Push perubahan ke GitHub; Vercel akan membuat deployment baru dari commit.
 
-Files included:
-- assets/css/precision-liquid.css
-- assets/js/shared.js
-- index.html
-- command-center-admin/index.html
-- PATCH-INSTRUCTIONS.txt
+File yang diperbarui:
+- assets/css/liquid-unified.css (sistem visual/gerak baru)
+- assets/js/shared.js (interaksi liquid, nav, device selector, custom select, button feedback)
+- assets/js/admin.js (sinkronisasi custom select dengan data Admin)
+- index.html (pemuatan stylesheet dan JS versi baru)
+- command-center-admin/index.html (custom filter group dan aset versi baru)
 
-This patch does NOT include assets/js/config.js, the Supabase schema, the Admin allowlist SQL, or vercel.json. Keep your working Supabase URL and Publishable/anon key in assets/js/config.js. Never put a service_role/secret key in browser files.
-
-No SQL rerun is required. The database schema, RLS, Auth setup, task seed, and Realtime subscriptions are unchanged.
-
-After replacing files, hard-refresh the site (Ctrl+Shift+R), test User and Admin pages, then commit and push to GitHub. Vercel should redeploy from the connected branch.
+Catatan interaksi aman:
+- Tombol aksi (mis. Save/Delete) memberikan feedback tekan/tahan/geser, tetapi tidak otomatis terpicu saat jari diseret ke tombol lain.
+- Drag-to-select aktif hanya pada kontrol pilihan yang memang berbentuk kelompok, seperti navigasi, device selector, dropdown, dan filter.

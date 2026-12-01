@@ -1,4 +1,4 @@
-# MINI POS Project Pulse
+# MINI POS Project Pulse — V4.1 Clear Glass
 
 Project progress dashboard for the **MINI POS Point of Sale Management System**. It contains two separate portals:
 
@@ -115,7 +115,7 @@ Track/member/overall percentages are averages of the relevant checklist tasks. T
 
 ## Liquid navigation
 
-The navigation supports click/tap and press-hold-drag to switch pages; dragging does not reorder menu items. The glass lens uses a short, frame-throttled transition so it follows a drag without repeatedly running expensive blur effects. The theme switch offers Clear Light (default) and Dark Navy, with a short transition and a saved preference. On narrow screens the bottom dock uses compact labels and reserves a separate scroll area above the dock. The viewport selector supports Auto, Mobile, Tablet, and Desktop; Desktop mode on a phone uses a wide canvas that can be scrolled horizontally.
+The navigation supports click/tap and press-hold-drag to switch pages; dragging does not reorder menu items. The glass lens uses a short, frame-throttled transition so it follows a drag without repeatedly running expensive blur effects. The theme switch offers Clear Light (default) and Dark Navy, with an animated sun/moon glyph exchange and a saved preference. The theme toggle and viewport selector are grouped as one display-control capsule. On narrow screens the bottom dock uses compact labels; its active liquid lens is centered on the icon glyph (not the combined icon+label button), and the content scroll area remains above the dock. The viewport selector supports Auto, Mobile, Tablet, and Desktop; Desktop mode on a phone uses a wide canvas that can be scrolled horizontally.
 
 ## Notes
 

@@ -1,17 +1,20 @@
-# QA status — Clear Glass refinement
+# QA status — V4.1 Clear Glass refinement
 
 This report records source checks and headless Chromium browser checks for the visual/navigation refinement. It does not claim that a live Supabase project, deployed Vercel site, or physical Android/iOS/tablet device has been tested.
 
-## Checks performed
+## V4.1 checks performed for this patch
 
 - JavaScript syntax: `node --check` for every file in `assets/js/`.
-- HTML structure: duplicate-ID scan on both User and Admin pages.
-- CSS syntax: recursive parse of the new `assets/css/refined-liquid.css`; no parser errors.
-- Headless Chromium User portal: Clear default theme, theme toggle to Dark Navy, GUI menu click, press-and-hold drag from Overview to Activity, and Auto/Mobile/Tablet/Desktop preview switching. No page JavaScript errors were reported.
-- Responsive layout: viewport tests at 320×740, 390×844, 768×1024, and 1366×900 CSS pixels. Five mobile dock items had equal widths, no horizontal document overflow was observed in Mobile mode, and the content scroll viewport ended above the fixed dock. Tablet and Desktop layouts rendered at their expected widths.
-- Admin login screen: theme toggle was exercised in both directions. The authenticated Admin workspace was opened with a local Supabase mock: 36 seeded task cards and five seeded members rendered, theme switching worked, and the Tasks page activated. This verifies front-end layout only; it is not a live authentication, policy, or database test.
-- Static route check: `index.html`, `command-center-admin/index.html`, CSS, JavaScript, Supabase SQL, and deployment docs are available in the static package.
-- Security configuration: client config contains no Supabase secret or `service_role` key. RLS policies and Auth checks from the previous project package are unchanged by this visual refinement.
+- HTML structure: duplicate-ID scan on both User and Admin pages; theme/display controls remain in the topbar and both routes reference the same shared stylesheet/scripts.
+- CSS syntax: parsed both `assets/css/liquid.css` and `assets/css/refined-liquid.css` with PostCSS; no parser errors.
+- Navigation geometry: the mobile dock calculates its active lens from the `.nav-icon` bounding box and centers a 42–48 px liquid lens on that glyph. Tablet/desktop navigation continues to use the full navigation-item bounds.
+- Theme control: the theme icon now receives an exchange animation on click; the user preference remains stored in localStorage. The viewport selector and theme toggle are grouped in a single display-control capsule.
+- Light-mode contrast: foreground colors for headings, body copy, metadata, navigation, and controls were darkened for improved legibility on the clear glass surfaces.
+- Resource/configuration checks: both HTML routes and all referenced local CSS/JS files exist; the client config contains no Supabase secret or `service_role` key.
+
+## Browser/device verification status
+
+The V4.1 patch was not freshly verified in a completed browser-rendering session in this build environment. The earlier V4 QA notes describe the prior package; they should not be interpreted as a new device test of these V4.1 changes. Re-check the icon centering, theme glyph animation, and topbar control spacing in Android Chrome after replacing the files. Physical Android/iOS/tablet testing is still required.
 
 ## Still requires your Supabase/Vercel setup
 

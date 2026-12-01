@@ -168,20 +168,24 @@
     let current = validModes.includes(saved) ? saved : 'auto';
     let isOpen = false;
     let holdTimer = 0;
-    let holdOpened = false;
-    let suppressClick = false;
-    let suppressTimer = 0;
     let pointerDown = false;
     let pointerId = null;
-    let dragFromTrigger = false;
+    let pointerOrigin = null;
+    let originOption = null;
+    let startX = 0;
+    let startY = 0;
+    let holdOpened = false;
+    let movedBeforeHold = false;
     let dragOption = null;
     let dragged = false;
+    let suppressClick = false;
+    let suppressTimer = 0;
 
     function placeMenuLens(option) {
       if (!lens || !option) return;
       lens.style.setProperty('--menu-lens-y', `${option.offsetTop}px`);
       lens.style.setProperty('--menu-lens-h', `${option.offsetHeight}px`);
-      menu.querySelectorAll('.view-mode-option').forEach((item) => item.classList.toggle('is-preview', item === option));
+      options.forEach((item) => item.classList.toggle('is-preview', item === option));
     }
 
     function commitMode(mode) {
@@ -215,59 +219,124 @@
     function closeMenu(returnFocus = false) {
       if (!isOpen) return;
       isOpen = false;
-      picker.classList.remove('is-open');
+      picker.classList.remove('is-open', 'is-liquid-dragging');
       trigger.setAttribute('aria-expanded', 'false');
       menu.setAttribute('aria-hidden', 'true');
-      options.forEach((option) => option.classList.remove('is-preview'));
+      options.forEach((option) => option.classList.remove('is-preview', 'is-drag-target'));
       if (returnFocus) trigger.focus({ preventScroll: true });
     }
 
     function chooseOption(option) {
       if (!option) return;
+      picker.classList.add('is-committing');
       commitMode(option.dataset.viewValue);
       closeMenu(false);
+      window.setTimeout(() => picker.classList.remove('is-committing'), 260);
     }
 
     function optionAtPoint(x, y) {
       const target = document.elementFromPoint(x, y);
-      return target?.closest?.('.view-mode-option') && menu.contains(target.closest('.view-mode-option'))
-        ? target.closest('.view-mode-option') : null;
+      const option = target?.closest?.('.view-mode-option');
+      return option && menu.contains(option) ? option : null;
     }
 
-    trigger.addEventListener('pointerdown', (event) => {
+    function resetPointer() {
+      pointerDown = false;
+      pointerId = null;
+      pointerOrigin = null;
+      originOption = null;
+      holdOpened = false;
+      movedBeforeHold = false;
+      dragOption = null;
+      dragged = false;
+      picker.classList.remove('is-liquid-dragging');
+      trigger.classList.remove('is-pressing', 'is-hold-open');
+      options.forEach((option) => option.classList.remove('is-drag-target'));
+    }
+
+    function beginPointer(event, origin, option = null) {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (pointerDown) return;
       window.clearTimeout(holdTimer);
       pointerDown = true;
       pointerId = event.pointerId;
-      dragFromTrigger = true;
-      dragged = false;
+      pointerOrigin = origin;
+      originOption = option;
+      startX = event.clientX;
+      startY = event.clientY;
       holdOpened = false;
-      trigger.classList.add('is-pressing');
+      movedBeforeHold = false;
+      dragOption = option;
+      dragged = false;
+      if (origin === 'trigger') trigger.classList.add('is-pressing');
+      try { origin.setPointerCapture(event.pointerId); } catch { /* pointer capture may be unavailable */ }
+
       holdTimer = window.setTimeout(() => {
-        if (!pointerDown || !dragFromTrigger) return;
+        if (!pointerDown || movedBeforeHold) return;
         holdOpened = true;
         openMenu(false);
-        trigger.classList.add('is-hold-open');
-        if (navigator.vibrate) navigator.vibrate(8);
-      }, 250);
+        picker.classList.add('is-liquid-dragging');
+        if (pointerOrigin === 'trigger') trigger.classList.add('is-hold-open');
+        if (originOption) {
+          dragOption = originOption;
+          originOption.classList.add('is-drag-target');
+          placeMenuLens(originOption);
+        } else {
+          const selected = options.find((item) => item.dataset.viewValue === current) || options[0];
+          placeMenuLens(selected);
+        }
+        if (navigator.vibrate) navigator.vibrate(9);
+      }, 260);
+    }
+
+    trigger.addEventListener('pointerdown', (event) => beginPointer(event, trigger));
+    menu.addEventListener('pointerdown', (event) => {
+      const option = event.target.closest('.view-mode-option');
+      if (option && menu.contains(option)) beginPointer(event, option, option);
     });
 
-    trigger.addEventListener('pointerup', () => {
+    window.addEventListener('pointermove', (event) => {
+      if (!pointerDown || pointerId !== event.pointerId) return;
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (!holdOpened) {
+        if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+          movedBeforeHold = true;
+          window.clearTimeout(holdTimer);
+        }
+        return;
+      }
+      const option = optionAtPoint(event.clientX, event.clientY);
+      if (option) {
+        dragged = true;
+        dragOption = option;
+        options.forEach((item) => item.classList.toggle('is-drag-target', item === option));
+        placeMenuLens(option);
+      }
+      event.preventDefault();
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (event) => {
+      if (!pointerDown || pointerId !== event.pointerId) return;
       window.clearTimeout(holdTimer);
-      trigger.classList.remove('is-pressing', 'is-hold-open');
-      if (holdOpened) {
+      const pointOption = optionAtPoint(event.clientX, event.clientY);
+      const option = pointOption || (dragged ? dragOption : null);
+      const didHold = holdOpened;
+      if (didHold && option) chooseOption(option);
+      if (didHold) {
         suppressClick = true;
         window.clearTimeout(suppressTimer);
-        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 650);
+        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 550);
       }
+      resetPointer();
     });
-    trigger.addEventListener('pointercancel', () => {
+
+    window.addEventListener('pointercancel', (event) => {
+      if (!pointerDown || pointerId !== event.pointerId) return;
       window.clearTimeout(holdTimer);
-      pointerDown = false;
-      pointerId = null;
-      dragFromTrigger = false;
-      trigger.classList.remove('is-pressing', 'is-hold-open');
+      resetPointer();
     });
+
     trigger.addEventListener('contextmenu', (event) => event.preventDefault());
     trigger.addEventListener('click', (event) => {
       if (suppressClick) {
@@ -280,40 +349,18 @@
       else openMenu(false);
     });
 
-    // Holding the trigger opens the glass menu; sliding the same finger onto an
-    // option selects it on release. Regular taps and keyboard navigation remain.
-    document.addEventListener('pointermove', (event) => {
-      if (!pointerDown || pointerId !== event.pointerId || !holdOpened) return;
-      const option = optionAtPoint(event.clientX, event.clientY);
-      if (option) {
-        dragged = true;
-        dragOption = option;
-        placeMenuLens(option);
-        event.preventDefault();
-      }
-    }, { passive: false });
-
-    document.addEventListener('pointerup', (event) => {
-      if (!pointerDown || pointerId !== event.pointerId) return;
-      window.clearTimeout(holdTimer);
-      const option = optionAtPoint(event.clientX, event.clientY) || (dragged ? dragOption : null);
-      if (holdOpened && option) {
-        chooseOption(option);
-        suppressClick = true;
-        window.clearTimeout(suppressTimer);
-        suppressTimer = window.setTimeout(() => { suppressClick = false; }, 650);
-      }
-      pointerDown = false;
-      pointerId = null;
-      dragFromTrigger = false;
-      dragOption = null;
-      dragged = false;
-    });
-
     options.forEach((option, index) => {
-      option.addEventListener('pointerenter', () => placeMenuLens(option));
+      option.addEventListener('pointerenter', () => { if (!pointerDown) placeMenuLens(option); });
       option.addEventListener('focus', () => placeMenuLens(option));
-      option.addEventListener('click', () => chooseOption(option));
+      option.addEventListener('click', (event) => {
+        if (suppressClick) {
+          event.preventDefault();
+          suppressClick = false;
+          window.clearTimeout(suppressTimer);
+          return;
+        }
+        chooseOption(option);
+      });
       option.addEventListener('keydown', (event) => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
@@ -322,6 +369,9 @@
         } else if (event.key === 'Escape') {
           event.preventDefault();
           closeMenu(true);
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          chooseOption(option);
         }
       });
     });
@@ -339,6 +389,9 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && isOpen) closeMenu(true);
     });
+    window.addEventListener('resize', () => {
+      if (isOpen) placeMenuLens(options.find((option) => option.dataset.viewValue === current) || options[0]);
+    }, { passive: true });
 
     commitMode(current);
   }
@@ -429,7 +482,7 @@
       if (isHorizontalDock && iconRect) {
         const size = Math.min(48, Math.max(42, itemRect.width - 18));
         const centerX = iconRect.left + iconRect.width / 2;
-        const centerY = iconRect.top + iconRect.height / 2;
+        const centerY = itemRect.top + itemRect.height / 2;
         rect = {
           left: centerX - size / 2,
           top: centerY - size / 2,

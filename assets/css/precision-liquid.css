@@ -1,0 +1,235 @@
+/* MINI POS Project Pulse V4.4 — centered dock, transparent glass, sticky chrome and full-height rail */
+:root {
+  --precision-liquid-ease: cubic-bezier(.18,.78,.22,1);
+  --precision-scroll-reserve: 118px;
+}
+
+/* One deliberate scrollport makes sticky top chrome work on phones and desktops. */
+html, body { min-height: 100%; }
+.viewport-scroll {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  padding: 0 !important;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(115,160,190,.24) transparent;
+}
+.viewport-stage { min-height: 100%; }
+.app-shell { min-height: 100dvh; }
+
+/* Top bar stays attached to the top edge of the active scrollport. */
+.topbar {
+  position: sticky !important;
+  top: max(8px, env(safe-area-inset-top)) !important;
+  z-index: 100 !important;
+  flex: 0 0 auto;
+  isolation: isolate;
+  background: linear-gradient(125deg, rgba(255,255,255,.13), rgba(255,255,255,.055) 52%, rgba(160,208,232,.07));
+  border-color: rgba(225,241,250,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 9px 26px rgba(10,32,49,.12);
+  backdrop-filter: blur(25px) saturate(185%);
+  -webkit-backdrop-filter: blur(25px) saturate(185%);
+}
+.topbar::before { pointer-events: none; }
+html[data-theme="light"] .topbar {
+  background: linear-gradient(125deg, rgba(255,255,255,.22), rgba(255,255,255,.075) 50%, rgba(133,202,226,.085));
+  border-color: rgba(255,255,255,.76);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.94), inset 0 -1px 0 rgba(95,155,180,.08), 0 9px 26px rgba(46,101,126,.09);
+}
+html[data-theme="dark"] .topbar {
+  background: linear-gradient(125deg, rgba(28,52,76,.46), rgba(12,27,45,.30) 52%, rgba(82,91,130,.20));
+  border-color: rgba(196,223,243,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 10px 28px rgba(0,5,15,.20);
+}
+
+/* Desktop/tablet sidebar: full viewport height, no arbitrary 960px ceiling. */
+@container stage (min-width: 641px) {
+  .app-shell { align-items: stretch !important; min-height: 100dvh; }
+  .sidebar {
+    position: sticky !important;
+    top: 16px !important;
+    align-self: start;
+    height: calc(100dvh - 32px) !important;
+    min-height: calc(100dvh - 32px) !important;
+    max-height: none !important;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .primary-nav { flex: 1 1 auto; align-content: start; }
+  .sidebar-bottom { margin-top: auto; }
+}
+@container stage (min-width: 641px) and (max-width: 900px) {
+  .sidebar {
+    top: 14px !important;
+    height: calc(100dvh - 28px) !important;
+    min-height: calc(100dvh - 28px) !important;
+    max-height: none !important;
+  }
+}
+
+/* The dock owns the only bottom glass surface; pseudo-card/footer layers are removed. */
+@container stage (max-width: 640px) {
+  .viewport-scroll { scroll-padding-bottom: calc(var(--precision-scroll-reserve) + env(safe-area-inset-bottom)); }
+  .app-shell {
+    min-height: 100dvh;
+    padding-bottom: calc(var(--precision-scroll-reserve) + env(safe-area-inset-bottom)) !important;
+  }
+  .sidebar {
+    background: linear-gradient(135deg, rgba(255,255,255,.025), rgba(214,240,250,.012) 52%, rgba(177,211,231,.025)) !important;
+    border-color: rgba(255,255,255,.52) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.82), inset 0 -1px 0 rgba(102,157,183,.07), 0 8px 26px rgba(35,85,111,.095) !important;
+    backdrop-filter: blur(25px) saturate(205%) !important;
+    -webkit-backdrop-filter: blur(25px) saturate(205%) !important;
+  }
+  .sidebar::before, .sidebar::after { display: none !important; content: none !important; }
+  .primary-nav { background: transparent !important; box-shadow: none !important; }
+  .topbar {
+    top: max(7px, env(safe-area-inset-top)) !important;
+    margin-bottom: 15px;
+    background: linear-gradient(125deg, rgba(255,255,255,.16), rgba(255,255,255,.055) 52%, rgba(143,207,231,.07));
+  }
+  html[data-theme="light"] .sidebar {
+    background: linear-gradient(135deg, rgba(255,255,255,.022), rgba(215,241,250,.012) 54%, rgba(159,207,230,.022)) !important;
+    border-color: rgba(255,255,255,.72) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.96), inset 0 -1px 0 rgba(90,151,177,.09), 0 9px 28px rgba(53,105,131,.12) !important;
+  }
+  html[data-theme="dark"] .sidebar {
+    background: linear-gradient(135deg, rgba(21,43,64,.18), rgba(12,28,47,.10) 55%, rgba(53,58,87,.13)) !important;
+    border-color: rgba(212,235,250,.25) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.23), 0 12px 34px rgba(0,5,14,.34) !important;
+  }
+}
+
+/* Dock lens: optical center sits slightly lower to align with the icon's visual mass. */
+@container stage (max-width: 640px) {
+  .nav-lens {
+    border-radius: 17px !important;
+    will-change: transform, width, height;
+    transition: transform 190ms var(--precision-liquid-ease), width 190ms var(--precision-liquid-ease), height 190ms var(--precision-liquid-ease), border-radius 170ms ease, box-shadow 190ms ease, background 190ms ease;
+  }
+  html[data-theme="light"] .nav-lens {
+    background: linear-gradient(128deg, rgba(255,255,255,.78) 0%, rgba(172,226,242,.53) 42%, rgba(189,184,239,.38) 74%, rgba(154,225,220,.34) 100%) !important;
+    border: 1px solid rgba(77,151,179,.38) !important;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(75,143,171,.18), 0 6px 17px rgba(61,129,157,.24), 0 0 21px rgba(117,190,215,.24) !important;
+    backdrop-filter: blur(24px) saturate(235%) contrast(1.04) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(235%) contrast(1.04) !important;
+  }
+  html[data-theme="light"] .nav-lens::after {
+    opacity: 1 !important;
+    background: linear-gradient(125deg, rgba(255,255,255,.90), rgba(255,255,255,.20) 34%, transparent 60%, rgba(104,188,214,.20)) !important;
+  }
+  html[data-theme="light"] .primary-nav.is-reordering .nav-lens {
+    filter: saturate(265%) blur(.45px);
+    border-radius: 22px 15px 21px 16px !important;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,1), 0 9px 25px rgba(56,133,163,.30), 0 0 27px rgba(118,190,220,.34) !important;
+  }
+  html[data-theme="light"] .nav-item.drag-over .nav-icon svg {
+    filter: drop-shadow(0 0 7px rgba(48,139,177,.62));
+  }
+  html[data-theme="dark"] .nav-lens {
+    background: linear-gradient(128deg, rgba(190,226,247,.22), rgba(119,169,208,.15) 55%, rgba(166,157,224,.13)) !important;
+    border-color: rgba(221,239,250,.34) !important;
+  }
+  .primary-nav.is-reordering .nav-lens { transform: translate3d(var(--lens-x,0),var(--lens-y,0),0) scale(1.055,.96); }
+}
+
+/* Device picker shares the same captured-pointer hold/drag interaction as the dock. */
+.view-picker-trigger,
+.view-mode-option { touch-action: none !important; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.view-picker.is-liquid-dragging .view-picker-menu { filter: saturate(1.18); }
+.view-picker.is-liquid-dragging .view-menu-lens {
+  transform: scale(1.018,.985);
+  border-radius: 15px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 7px 20px rgba(67,139,167,.18);
+}
+.view-mode-option.is-drag-target { transform: scale(.975); }
+html[data-theme="light"] .view-menu-lens {
+  background: linear-gradient(120deg, rgba(255,255,255,.78), rgba(151,218,237,.42) 52%, rgba(181,173,235,.30)) !important;
+  border-color: rgba(77,151,179,.37) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 5px 16px rgba(69,137,164,.19) !important;
+}
+html[data-theme="light"] .view-picker.is-liquid-dragging .view-menu-lens {
+  box-shadow: inset 0 1px 0 #fff, 0 8px 23px rgba(51,133,163,.27), 0 0 19px rgba(119,198,221,.25) !important;
+}
+
+/* Better light-mode member initials: never rely on white text over a pale avatar. */
+html[data-theme="light"] .avatar {
+  color: #17465f !important;
+  background: linear-gradient(145deg, rgba(142,215,234,.42), rgba(190,181,238,.32)) !important;
+  border-color: rgba(74,139,166,.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.96), 0 3px 10px rgba(61,119,146,.10) !important;
+  text-shadow: none !important;
+}
+
+@media (max-width: 640px) {
+  .viewport-scroll { padding-bottom: 0 !important; }
+  .toast-stack { bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-lens, .view-picker-menu, .view-menu-lens, .view-picker-trigger,
+  .view-mode-option, .topbar { transition-duration: .01ms !important; }
+}
+
+/* Override the earlier phone-only reduced scroll height: the viewport owns the whole screen. */
+body[data-preview="auto"] .viewport-scroll,
+body[data-preview="mobile"] .viewport-scroll,
+body[data-preview="tablet"] .viewport-scroll,
+body[data-preview="desktop"] .viewport-scroll {
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  padding-bottom: 0 !important;
+}
+
+
+/* MINI POS Project Pulse V4.4 — optical alignment and true transparent dock */
+@container stage (max-width: 640px) {
+  /* Keep the dock glass itself, but remove its wide cast shadow that looked like a footer slab. */
+  .sidebar {
+    background: linear-gradient(132deg, rgba(255,255,255,.014), rgba(208,238,248,.008) 50%, rgba(160,209,230,.014)) !important;
+    border-color: rgba(255,255,255,.42) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.64), inset 0 -1px 0 rgba(82,142,169,.07) !important;
+  }
+  html[data-theme="light"] .sidebar {
+    background: linear-gradient(132deg, rgba(255,255,255,.012), rgba(208,238,248,.006) 50%, rgba(160,209,230,.012)) !important;
+    border-color: rgba(255,255,255,.48) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.76), inset 0 -1px 0 rgba(82,142,169,.055) !important;
+  }
+  html[data-theme="dark"] .sidebar {
+    background: linear-gradient(132deg, rgba(21,43,64,.15), rgba(12,28,47,.08) 55%, rgba(53,58,87,.10)) !important;
+    border-color: rgba(212,235,250,.22) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(160,202,230,.05) !important;
+  }
+  /* Lens center follows the entire tap target: icon + label group, not the glyph alone. */
+  .nav-lens { transform-origin: center center; }
+}
+
+/* Full-height navigation rail on large screens and compact tablets. */
+@container stage (min-width: 641px) {
+  .app-shell { align-items: stretch !important; }
+  .sidebar {
+    height: calc(100dvh - 24px) !important;
+    min-height: calc(100dvh - 24px) !important;
+    max-height: none !important;
+    top: 12px !important;
+    align-self: start;
+  }
+  .primary-nav { flex: 1 1 auto; }
+  .sidebar-bottom { margin-top: auto; }
+}
+
+/* Sticky glass topbar shares the same transparent material as the bottom dock. */
+.topbar { scroll-margin-top: 10px; }
+html[data-theme="light"] .topbar {
+  background: linear-gradient(125deg, rgba(255,255,255,.16), rgba(255,255,255,.045) 54%, rgba(147,210,230,.055)) !important;
+  backdrop-filter: blur(24px) saturate(195%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(195%) !important;
+}

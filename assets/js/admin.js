@@ -37,6 +37,9 @@
     currentAdmin = user;
     $('loginScreen').classList.add('hidden');
     $('adminApp').classList.remove('hidden');
+    // The admin nav is initially measured while the login screen hides the app.
+    // Reposition its glass lens after the authenticated workspace becomes visible.
+    requestAnimationFrame(() => window.dispatchEvent(new Event('mp:previewchange')));
     $('adminConnectionLabel').textContent = 'Authenticated admin';
     document.body.dataset.portal = 'admin';
     refreshData();
@@ -351,6 +354,7 @@
     document.querySelectorAll('[data-go]').forEach((button) => button.addEventListener('click', () => {
       const key = button.dataset.go; document.querySelector(`[data-nav-key="${key}"]`)?.click();
     }));
+    MP.setupThemeToggle();
     MP.setupLiquidNavigation(document.querySelector('[data-sortable-nav]'), navigate);
     MP.setPreviewMode($('viewMode'));
     MP.bindLiquidButtons();

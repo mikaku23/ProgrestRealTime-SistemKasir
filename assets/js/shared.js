@@ -142,12 +142,59 @@
 
   function setPreviewMode(select) {
     if (!select) return;
-    const saved = (() => { try { return localStorage.getItem(`mp-preview-${document.body.dataset.portal}`); } catch { return null; } })();
+    const key = `mp-preview-${document.body.dataset.portal}`;
+    const saved = (() => { try { return localStorage.getItem(key); } catch { return null; } })();
     if (saved && [...select.options].some((option) => option.value === saved)) select.value = saved;
     document.body.dataset.preview = select.value;
     select.addEventListener('change', () => {
       document.body.dataset.preview = select.value;
-      try { localStorage.setItem(`mp-preview-${document.body.dataset.portal}`, select.value); } catch { /* storage may be disabled */ }
+      try { localStorage.setItem(key, select.value); } catch { /* storage may be disabled */ }
+      window.dispatchEvent(new Event('mp:previewchange'));
+    });
+  }
+
+  function setupThemeToggle() {
+    const storageKey = 'mini-pos-project-pulse-theme-v1';
+    const validTheme = (value) => value === 'dark' ? 'dark' : 'light';
+    const saved = (() => { try { return localStorage.getItem(storageKey); } catch { return null; } })();
+    let currentTheme = validTheme(saved);
+
+    const iconFor = (theme) => theme === 'dark'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.6A8.4 8.4 0 0 1 8.4 3.8 8.5 8.5 0 1 0 20.2 15.6Z"/></svg>';
+
+    function render(theme) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === 'light' ? '#eef5f8' : '#081321';
+      document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+        const next = theme === 'light' ? 'dark' : 'light';
+        button.innerHTML = iconFor(theme);
+        button.setAttribute('aria-label', `Aktifkan mode ${next === 'dark' ? 'gelap' : 'terang'}`);
+        button.setAttribute('title', `Aktifkan mode ${next === 'dark' ? 'gelap' : 'terang'}`);
+        button.setAttribute('aria-pressed', String(theme === 'dark'));
+      });
+    }
+
+    function changeTheme() {
+      currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+      render(currentTheme);
+      try { localStorage.setItem(storageKey, currentTheme); } catch { /* storage may be disabled */ }
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        const wash = document.createElement('span');
+        wash.className = 'theme-wash';
+        wash.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(wash);
+        window.setTimeout(() => wash.remove(), 520);
+      }
+    }
+
+    render(currentTheme);
+    document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+      if (button.dataset.themeBound === 'true') return;
+      button.dataset.themeBound = 'true';
+      button.addEventListener('click', changeTheme);
     });
   }
 
@@ -156,16 +203,21 @@
     const lens = nav.querySelector('.nav-lens');
     let pressedItem = null;
     let dropTarget = null;
-    let holdTimer = null;
+    let holdTimer = 0;
+    let moveFrame = 0;
+    let pendingPoint = null;
+    let pointerId = null;
     let startX = 0;
     let startY = 0;
     let longPressed = false;
     let movedBeforeHold = false;
     let suppressClick = false;
+    let suppressTimer = 0;
 
     const items = () => [...nav.querySelectorAll('.nav-item')];
+    const activeItem = () => nav.querySelector('.nav-item.is-active') || items()[0];
 
-    function placeLens(item, immediate = false) {
+    function placeLens(item, mode = 'settle') {
       if (!lens || !item) return;
       const navRect = nav.getBoundingClientRect();
       const rect = item.getBoundingClientRect();
@@ -173,30 +225,43 @@
       nav.style.setProperty('--lens-y', `${rect.top - navRect.top}px`);
       nav.style.setProperty('--lens-w', `${rect.width}px`);
       nav.style.setProperty('--lens-h', `${rect.height}px`);
-      if (immediate) lens.style.transition = 'none';
-      else lens.style.removeProperty('transition');
+      lens.dataset.motion = mode;
       nav.classList.add('has-lens');
     }
 
-    function activate(item, notify = true) {
+    function activate(item, notify = true, motion = 'settle') {
       if (!item) return;
-      items().forEach((candidate) => candidate.classList.toggle('is-active', candidate === item));
-      placeLens(item);
-      if (notify) onNavigate?.(item.dataset.navKey);
+      const changed = !item.classList.contains('is-active');
+      items().forEach((candidate) => {
+        const selected = candidate === item;
+        candidate.classList.toggle('is-active', selected);
+        if (selected) candidate.setAttribute('aria-current', 'page');
+        else candidate.removeAttribute('aria-current');
+      });
+      placeLens(item, motion);
+      if (changed && notify) onNavigate?.(item.dataset.navKey);
     }
 
     nav.addEventListener('click', (event) => {
       const item = event.target.closest('.nav-item');
       if (!item || !nav.contains(item)) return;
-      if (suppressClick) { event.preventDefault(); suppressClick = false; return; }
+      if (suppressClick) {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClick = false;
+        window.clearTimeout(suppressTimer);
+        return;
+      }
       activate(item);
     });
 
     nav.addEventListener('pointerdown', (event) => {
       const item = event.target.closest('.nav-item');
-      if (!item || !nav.contains(item) || event.button !== 0) return;
+      if (!item || !nav.contains(item) || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      window.clearTimeout(holdTimer);
       pressedItem = item;
       dropTarget = item;
+      pointerId = event.pointerId;
       startX = event.clientX;
       startY = event.clientY;
       longPressed = false;
@@ -206,52 +271,75 @@
         longPressed = true;
         pressedItem.classList.add('is-dragging');
         nav.classList.add('is-reordering');
-        placeLens(pressedItem, true);
-        if (navigator.vibrate) navigator.vibrate(16);
-      }, 320);
+        nav.dataset.dragState = 'active';
+        placeLens(pressedItem, 'drag');
+        try { nav.setPointerCapture(pointerId); } catch { /* pointer capture may not be supported */ }
+        if (navigator.vibrate) navigator.vibrate(10);
+      }, 260);
     });
 
-    window.addEventListener('pointermove', (event) => {
-      if (!pressedItem) return;
+    function processDragPoint() {
+      moveFrame = 0;
+      if (!longPressed || !pendingPoint) return;
+      const { x, y } = pendingPoint;
+      pendingPoint = null;
+      const hit = document.elementFromPoint(x, y)?.closest('.nav-item');
+      if (!hit || !nav.contains(hit) || hit === dropTarget) return;
+      dropTarget = hit;
+      items().forEach((item) => item.classList.toggle('drag-over', item === hit));
+      placeLens(hit, 'drag');
+    }
+
+    function onPointerMove(event) {
+      if (!pressedItem || (pointerId !== null && event.pointerId !== pointerId)) return;
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
-      if (!longPressed && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      if (!longPressed && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) {
         movedBeforeHold = true;
         window.clearTimeout(holdTimer);
       }
       if (!longPressed) return;
       event.preventDefault();
-      const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest('.nav-item');
-      if (!hit || !nav.contains(hit)) return;
-      dropTarget = hit;
-      items().forEach((item) => item.classList.toggle('drag-over', item === hit));
-      placeLens(hit);
-    }, { passive: false });
+      pendingPoint = { x: event.clientX, y: event.clientY };
+      if (!moveFrame) moveFrame = window.requestAnimationFrame(processDragPoint);
+    }
 
     function finishPointer(event) {
+      if (!pressedItem || (pointerId !== null && event?.pointerId !== undefined && event.pointerId !== pointerId)) return;
       window.clearTimeout(holdTimer);
-      if (pressedItem && longPressed) {
+      if (moveFrame) window.cancelAnimationFrame(moveFrame);
+      moveFrame = 0;
+      pendingPoint = null;
+      if (longPressed) {
         const destination = event?.type === 'pointercancel' ? null : (dropTarget || pressedItem);
         pressedItem.classList.remove('is-dragging');
         items().forEach((item) => item.classList.remove('drag-over'));
         nav.classList.remove('is-reordering');
+        delete nav.dataset.dragState;
         if (destination) {
           suppressClick = true;
-          window.setTimeout(() => { suppressClick = false; }, 160);
-          activate(destination);
+          window.clearTimeout(suppressTimer);
+          suppressTimer = window.setTimeout(() => { suppressClick = false; }, 260);
+          activate(destination, true, 'settle');
+        } else {
+          placeLens(activeItem(), 'settle');
         }
       }
       pressedItem = null;
       dropTarget = null;
+      pointerId = null;
       longPressed = false;
       movedBeforeHold = false;
     }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', finishPointer);
     window.addEventListener('pointercancel', finishPointer);
+    window.addEventListener('resize', () => placeLens(activeItem(), 'instant'), { passive: true });
+    window.addEventListener('mp:previewchange', () => requestAnimationFrame(() => placeLens(activeItem(), 'instant')));
 
-    const active = nav.querySelector('.nav-item.is-active') || items()[0];
-    if (active) requestAnimationFrame(() => placeLens(active));
-    window.addEventListener('resize', () => placeLens(nav.querySelector('.nav-item.is-active')), { passive: true });
+    const active = activeItem();
+    if (active) requestAnimationFrame(() => placeLens(active, 'instant'));
     return { activate };
   }
 
@@ -261,7 +349,7 @@
     const crumb = document.getElementById(options.crumbId || 'pageCrumb');
     if (crumb) crumb.textContent = ({ overview: 'Overview', cli: 'CLI · Shell', gui: 'GUI · Web', team: 'Team', activity: 'Activity', tasks: 'Task manager', members: 'Members', settings: 'Settings' })[key] || key;
     const scroll = document.getElementById('viewportScroll');
-    if (scroll) scroll.scrollTo({ top: 0, behavior: 'smooth' });
+    if (scroll) scroll.scrollTop = 0;
   }
 
   function bindLiquidButtons(root = document) {
@@ -280,7 +368,7 @@
     config, supabase: supabaseClient, isConfigured: configured,
     STATUS, PRIORITY, escapeHTML, formatDate, relativeTime, formatPercent,
     progress, progressForMember, trackStats, setBar, statusPill, showToast,
-    loadData, subscribeToChanges, setPreviewMode, setupLiquidNavigation,
+    loadData, subscribeToChanges, setPreviewMode, setupThemeToggle, setupLiquidNavigation,
     setActivePanel, bindLiquidButtons
   };
 })();

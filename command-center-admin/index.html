@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/liquid.css">
+  <link rel="stylesheet" href="/assets/css/refined-liquid.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/assets/js/config.js"></script>
   <script defer src="/assets/js/demo-data.js"></script>
@@ -20,6 +21,7 @@
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div><div class="ambient ambient-c"></div><div class="noise-layer"></div>
 
   <section class="auth-screen" id="loginScreen">
+    <button class="icon-button theme-toggle theme-toggle-auth" type="button" data-theme-toggle aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap" aria-pressed="false"></button>
     <a class="auth-back" href="/">← <span>Back to public project view</span></a>
     <div class="auth-card glass-panel">
       <div class="auth-brand"><span class="brand-mark"><span></span><span></span><span></span></span><span><b>MINI POS</b><small>COMMAND CENTER</small></span></div>
@@ -48,11 +50,11 @@
           <div class="sidebar-label">MANAGEMENT</div>
           <nav class="primary-nav" data-sortable-nav data-nav-scope="admin" aria-label="Admin navigation">
             <span class="nav-lens" aria-hidden="true"></span>
-            <button class="nav-item is-active" data-nav-key="overview" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span class="nav-label">Overview</span></button>
-            <button class="nav-item" data-nav-key="tasks" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg></span><span class="nav-label">Task manager</span></button>
-            <button class="nav-item" data-nav-key="members" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg></span><span class="nav-label">Members</span></button>
-            <button class="nav-item" data-nav-key="activity" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nav-label">Activity log</span></button>
-            <button class="nav-item" data-nav-key="settings" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg></span><span class="nav-label">Settings</span></button>
+            <button class="nav-item is-active" data-nav-key="overview" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><span class="nav-label"><span class="nav-label-full">Overview</span><span class="nav-label-short">Overview</span></span></button>
+            <button class="nav-item" data-nav-key="tasks" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg></span><span class="nav-label"><span class="nav-label-full">Task manager</span><span class="nav-label-short">Tasks</span></span></button>
+            <button class="nav-item" data-nav-key="members" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg></span><span class="nav-label"><span class="nav-label-full">Members</span><span class="nav-label-short">Team</span></span></button>
+            <button class="nav-item" data-nav-key="activity" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span class="nav-label"><span class="nav-label-full">Activity log</span><span class="nav-label-short">Activity</span></span></button>
+            <button class="nav-item" data-nav-key="settings" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg></span><span class="nav-label"><span class="nav-label-full">Settings</span><span class="nav-label-short">Settings</span></span></button>
           </nav>
           <div class="sidebar-bottom">
             <div class="live-indicator"><i></i><span id="adminConnectionLabel">Connected</span></div>
@@ -60,7 +62,7 @@
         </aside>
 
         <main class="main-column admin-main">
-          <header class="topbar glass-panel"><div class="crumb"><span class="crumb-dot admin-dot"></span><span>Command center</span><b>/</b><strong id="adminPageCrumb">Overview</strong></div><div class="topbar-actions"><span class="sync-pill" id="adminSyncPill"><i></i><span>Realtime on</span></span><label class="view-select-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><select id="viewMode" aria-label="Mode tampilan"><option value="auto">Auto</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option><option value="desktop">Desktop · scroll on phone</option></select></label><button class="icon-button logout-topbar" id="logoutButton" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24"><path d="M10 17 15 12 10 7M15 12H3M21 3v18"/></svg></button></div></header>
+          <header class="topbar glass-panel"><div class="crumb"><span class="crumb-dot admin-dot"></span><span>Command center</span><b>/</b><strong id="adminPageCrumb">Overview</strong></div><div class="topbar-actions"><span class="sync-pill" id="adminSyncPill"><i></i><span>Realtime on</span></span><button class="icon-button theme-toggle" type="button" data-theme-toggle aria-label="Aktifkan mode gelap" title="Aktifkan mode gelap" aria-pressed="false"></button><label class="view-select-wrap"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><select id="viewMode" aria-label="Mode tampilan"><option value="auto">Auto</option><option value="mobile">Mobile</option><option value="tablet">Tablet</option><option value="desktop">Desktop · scroll on phone</option></select></label><button class="icon-button logout-topbar" id="logoutButton" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24"><path d="M10 17 15 12 10 7M15 12H3M21 3v18"/></svg></button></div></header>
 
           <section class="page-panel is-visible" data-panel="overview">
             <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMIN / PROJECT OPERATIONS</div><h1>Command <em>center.</em></h1><p class="subheading">Kelola pekerjaan tim dan pastikan progres CLI serta GUI tercatat dengan benar.</p></div><button class="primary-button compact liquid-button" id="quickAddTask" type="button"><span>+ Add task</span></button></div>

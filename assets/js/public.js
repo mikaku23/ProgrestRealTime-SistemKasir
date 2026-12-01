@@ -133,6 +133,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    MP.setupThemeToggle();
     MP.setPreviewMode(byId('viewMode'));
     MP.bindLiquidButtons();
     initNav();

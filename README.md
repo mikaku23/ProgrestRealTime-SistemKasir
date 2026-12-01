@@ -45,7 +45,9 @@ mini-pos-project-control/
 ├── command-center-admin/
 │   └── index.html                   # separate Admin login + command center
 ├── assets/
-│   ├── css/liquid.css               # responsive liquid-glass visual system
+│   ├── css/
+│   │   ├── liquid.css               # base glass visual system
+│   │   └── refined-liquid.css       # clear light/dark themes, mobile dock and low-latency nav
 │   └── js/
 │       ├── config.js                # Supabase URL + publishable key
 │       ├── shared.js                # Supabase client, progress, realtime, liquid nav
@@ -113,7 +115,7 @@ Track/member/overall percentages are averages of the relevant checklist tasks. T
 
 ## Liquid navigation
 
-The navigation is keyboard/click accessible. On touch devices, press and hold a navigation item, drag across another item, then release to switch pages. A glass lens follows the finger with spring-like motion; the destination icon animates on activation. Navigation order remains fixed (dragging does not reorder menus). The custom viewport selector supports Auto, Mobile, Tablet, and Desktop; Desktop mode on a phone uses a wide canvas that can be scrolled horizontally.
+The navigation supports click/tap and press-hold-drag to switch pages; dragging does not reorder menu items. The glass lens uses a short, frame-throttled transition so it follows a drag without repeatedly running expensive blur effects. The theme switch offers Clear Light (default) and Dark Navy, with a short transition and a saved preference. On narrow screens the bottom dock uses compact labels and reserves a separate scroll area above the dock. The viewport selector supports Auto, Mobile, Tablet, and Desktop; Desktop mode on a phone uses a wide canvas that can be scrolled horizontally.
 
 ## Notes
 
@@ -122,5 +124,3 @@ The navigation is keyboard/click accessible. On touch devices, press and hold a 
 - If the public portal shows an error after configuration, check the Supabase Project URL/key, SQL execution, RLS grants/policies, and browser console.
 - If Admin login succeeds but access is denied, confirm that the same Auth user's ID is in `public.project_admins`.
 - Never mark implementation complete based only on `bash -n`; use the project's definition-of-done and test the actual Apache CGI runtime on Linux/Ubuntu.
-
-Haliqksp123

@@ -6,7 +6,7 @@
 insert into public.project_admins (user_id)
 select id
 from auth.users
-where lower(email) = lower('haliqksp@gmail.com')
+where lower(email) = lower('admin@example.com')
 limit 1
 on conflict (user_id) do nothing;
 
@@ -14,4 +14,4 @@ on conflict (user_id) do nothing;
 select u.id, u.email, pa.created_at as admin_since
 from auth.users u
 join public.project_admins pa on pa.user_id = u.id
-where lower(u.email) = lower('haliqksp@gmail.com');
+where lower(u.email) = lower('admin@example.com');

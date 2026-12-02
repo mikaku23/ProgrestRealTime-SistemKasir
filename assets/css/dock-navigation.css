@@ -1,0 +1,109 @@
+/* MINI POS Project Pulse — stable, smooth dock motion layer.
+   Loaded after the project's existing liquid styles. Preserves the V4.5 lens
+   appearance and hit-area geometry while removing over-deformation during drag. */
+
+.nav-lens {
+  left: var(--lens-x, 0) !important;
+  top: var(--lens-y, 0) !important;
+  width: var(--lens-w, 100%) !important;
+  height: var(--lens-h, 48px) !important;
+  transform: scale(1, 1) !important;
+  transform-origin: center center;
+  will-change: left, top, width, height;
+  transition:
+    left 235ms cubic-bezier(.22, .72, .24, 1),
+    top 235ms cubic-bezier(.22, .72, .24, 1),
+    width 220ms cubic-bezier(.22, .72, .24, 1),
+    height 220ms cubic-bezier(.22, .72, .24, 1),
+    border-radius 210ms cubic-bezier(.22, .72, .24, 1),
+    box-shadow 220ms ease,
+    opacity 110ms ease !important;
+  filter: none !important;
+}
+
+.nav-lens[data-motion="instant"] {
+  transition: none !important;
+}
+
+.nav-lens[data-motion="drag"] {
+  transition:
+    left 150ms cubic-bezier(.22, .72, .24, 1),
+    top 150ms cubic-bezier(.22, .72, .24, 1),
+    width 150ms cubic-bezier(.22, .72, .24, 1),
+    height 150ms cubic-bezier(.22, .72, .24, 1),
+    border-radius 170ms ease,
+    box-shadow 170ms ease !important;
+}
+
+/* A very small lift is enough; no skew, blur pulse, or repeated morph animation. */
+.primary-nav.is-reordering .nav-lens {
+  transform: scale(1.018, .988) !important;
+  border-radius: 17px;
+  filter: none !important;
+}
+
+.nav-lens.is-fluid-morph,
+.nav-lens.is-fluid-morph::after {
+  animation: none !important;
+  filter: none !important;
+}
+
+.nav-item {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 170ms ease,
+    transform 185ms cubic-bezier(.22, .72, .24, 1),
+    opacity 160ms ease !important;
+}
+
+.nav-item.is-dragging {
+  transform: scale(.975) !important;
+  opacity: .96;
+  filter: none !important;
+}
+
+.nav-item.drag-over .nav-icon svg {
+  transform: scale(1.075) !important;
+  filter: none !important;
+  transition: transform 170ms cubic-bezier(.22, .72, .24, 1) !important;
+}
+
+/* Keep intentional touch drag inside the dock only; page scrolling remains normal. */
+@container stage (max-width: 640px) {
+  .primary-nav[data-sortable-nav] {
+    touch-action: none !important;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .primary-nav[data-sortable-nav] .nav-item {
+    touch-action: none !important;
+  }
+  .nav-lens {
+    transition:
+      left 220ms cubic-bezier(.22, .72, .24, 1),
+      top 220ms cubic-bezier(.22, .72, .24, 1),
+      width 210ms cubic-bezier(.22, .72, .24, 1),
+      height 210ms cubic-bezier(.22, .72, .24, 1),
+      border-radius 190ms ease,
+      box-shadow 200ms ease,
+      opacity 100ms ease !important;
+  }
+  .nav-lens[data-motion="drag"] {
+    transition:
+      left 145ms cubic-bezier(.22, .72, .24, 1),
+      top 145ms cubic-bezier(.22, .72, .24, 1),
+      width 145ms cubic-bezier(.22, .72, .24, 1),
+      height 145ms cubic-bezier(.22, .72, .24, 1),
+      border-radius 160ms ease,
+      box-shadow 160ms ease !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-lens,
+  .nav-lens[data-motion="drag"],
+  .nav-item,
+  .nav-item.drag-over .nav-icon svg {
+    transition-duration: .01ms !important;
+  }
+}

@@ -621,3 +621,75 @@ html[data-theme="dark"] .nav-lens.is-fluid-morph {
   transform: scale(var(--group-sx,1.04),var(--group-sy,.97));
 }
 .liquid-group-lens.is-flowing { border-radius: 16px 11px 15px 12px; }
+
+
+/* V4.7 focused fixes: login header, unclipped select popovers, and light mobile dock motion. */
+.auth-screen > .theme-toggle-auth {
+  position: absolute !important;
+  top: max(16px, env(safe-area-inset-top)) !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  align-self: auto !important;
+  justify-self: auto !important;
+  margin: 0 !important;
+}
+.auth-screen > .auth-back {
+  position: absolute !important;
+  top: max(25px, env(safe-area-inset-top)) !important;
+  left: max(30px, env(safe-area-inset-left)) !important;
+  right: auto !important;
+  bottom: auto !important;
+  align-self: auto !important;
+  justify-self: auto !important;
+  margin: 0 !important;
+}
+
+/* Native popover places the select menu in the browser top layer, so glass cards,
+   filter bars, task action rows and dialogs cannot crop its options. */
+.liquid-select-menu[popover] {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  z-index: 2147483000 !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  transform-origin: top center;
+}
+.liquid-select-menu[popover]:popover-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translate3d(0,0,0) scale(1) !important;
+}
+.liquid-select-menu.is-open {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translate3d(0,0,0) scale(1) !important;
+}
+.liquid-select-menu[data-placement="above"] { transform-origin: bottom center; }
+.liquid-select-menu.portal-fallback-open {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 2147483000 !important;
+}
+
+/* Mobile dock intentionally returns to the V4.4 direct glide: no cross-stretch
+   morph while dragging. A short, soft ease keeps it light and predictable. */
+@container stage (max-width:640px) {
+  .nav-lens[data-motion="drag"] {
+    transition: transform 158ms cubic-bezier(.22,.72,.24,1),
+                width 158ms cubic-bezier(.22,.72,.24,1),
+                height 158ms cubic-bezier(.22,.72,.24,1),
+                border-radius 150ms ease, box-shadow 150ms ease !important;
+  }
+  .primary-nav.is-reordering .nav-lens {
+    transform: translate3d(var(--lens-x,0),var(--lens-y,0),0) scale(1,1) !important;
+    filter: none !important;
+    border-radius: 16px !important;
+  }
+  .nav-lens.is-fluid-morph { border-radius: 16px !important; }
+}

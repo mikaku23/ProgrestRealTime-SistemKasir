@@ -1,0 +1,33 @@
+MINI POS PROJECT PULSE — V4.7 CORRECTIVE PATCH
+
+Patch ini memperbaiki tiga area yang diminta:
+1. Layout header halaman login Admin: tombol Light/Dark dan link kembali tetap berada di atas pada posisi kiri/kanan, tidak turun ke atas card login.
+2. Semua custom select Admin: menu memakai Popover API (top layer) agar tidak terpotong overflow card, filter bar, task card, atau form dialog. Browser tanpa Popover API memakai fallback portal ke document.body dengan posisi viewport.
+3. Bottom dock mobile: efek deformasi silang V4.5 dimatikan khusus dock horizontal mobile. Gerakan lensa kembali ke pola V4.4 yang langsung dan ringan, dengan easing pendek. Navigasi sidebar tablet/desktop tetap menggunakan liquid morph.
+
+CARA MEMASANG
+1. Backup folder project yang sekarang.
+2. Ekstrak ZIP patch. Di dalamnya terdapat folder mini-pos-project-control.
+3. Salin/merge folder tersebut ke folder induk repository kamu, sehingga path file tetap sama.
+4. Replace file yang diminta.
+5. Jangan mengganti assets/js/config.js.
+6. Jangan menjalankan ulang SQL Supabase. Patch tidak mengubah schema, seed, RLS, atau daftar admin.
+7. Jalankan lokal, uji halaman login Admin, menu Tasks (filter dan status task), dialog Add Task, dialog Add Member, dan dock mobile.
+8. Commit dan push ke GitHub. Vercel akan membuat deployment baru dari commit.
+
+FILE KODE YANG DIPERBARUI
+- index.html
+- command-center-admin/index.html
+- assets/css/liquid-unified.css
+- assets/js/shared.js
+
+DOKUMENTASI QA
+- docs/QA_V4.7.md
+
+FILE YANG TIDAK DISERTAKAN DI PATCH
+- assets/js/config.js
+- supabase/schema.sql
+- supabase/admin-allowlist.sql
+
+PENTING
+Custom select memakai Popover API browser modern. Untuk browser tanpa dukungan Popover API, shared.js menggunakan fallback portal ke document.body. Tombol aksi seperti Save/Delete tidak otomatis dijalankan ketika jari digeser ke tombol lain; gesture drag hanya mengubah highlight/preview. Drag-to-select tetap tersedia untuk kontrol pilihan.

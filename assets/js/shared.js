@@ -524,19 +524,26 @@
       nav.classList.add('has-lens');
       window.clearTimeout(lensMorphTimer);
 
-      if (mode === 'drag' && distance > 3) {
-        // The lens elongates along the direction of travel, then relaxes into
-        // the next target, creating a soft merge instead of a rigid teleport.
-        const stretch = Math.min(.135, .045 + distance / Math.max(110, rect.width * 2.4) * .10);
+      if (mode === 'drag' && isHorizontalDock) {
+        // Phone dock follows the lighter V4.4 interaction: the glass travels
+        // directly between tabs without the V4.5 cross-stretch deformation.
+        // The shorter CSS transition keeps it smooth while staying attached to
+        // the finger during long-press navigation.
+        nav.style.setProperty('--lens-sx', '1');
+        nav.style.setProperty('--lens-sy', '1');
+        lens.classList.remove('is-fluid-morph');
+      } else if (mode === 'drag' && distance > 3) {
+        // Retain the fluid stretch on the vertical tablet/desktop rail only.
+        const stretch = Math.min(.11, .035 + distance / Math.max(120, rect.width * 2.6) * .075);
         const horizontal = Math.abs(nextCenter.x - (previousLensCenter?.x || nextCenter.x)) >= Math.abs(nextCenter.y - (previousLensCenter?.y || nextCenter.y));
-        nav.style.setProperty('--lens-sx', String(horizontal ? 1 + stretch : 1 - stretch * .28));
-        nav.style.setProperty('--lens-sy', String(horizontal ? 1 - stretch * .30 : 1 + stretch));
+        nav.style.setProperty('--lens-sx', String(horizontal ? 1 + stretch : 1 - stretch * .22));
+        nav.style.setProperty('--lens-sy', String(horizontal ? 1 - stretch * .24 : 1 + stretch));
         lens.classList.add('is-fluid-morph');
         lensMorphTimer = window.setTimeout(() => {
           nav.style.setProperty('--lens-sx', '1');
           nav.style.setProperty('--lens-sy', '1');
           lens.classList.remove('is-fluid-morph');
-        }, 165);
+        }, 150);
       } else if (mode !== 'instant') {
         nav.style.setProperty('--lens-sx', '1');
         nav.style.setProperty('--lens-sy', '1');
@@ -756,6 +763,9 @@
     menu.id = `${trigger.id}-menu`;
     menu.setAttribute('role', 'listbox');
     menu.setAttribute('aria-hidden', 'true');
+    // Popover top layer escapes overflow:hidden and stacking contexts on cards,
+    // filter bars, task rows and native dialog forms.
+    menu.setAttribute('popover', 'manual');
     const lens = document.createElement('span');
     lens.className = 'liquid-select-lens';
     lens.setAttribute('aria-hidden', 'true');
@@ -777,7 +787,12 @@
 
     function placeLens(button, dragging = false) {
       if (!button) return;
-      const top = button.offsetTop;
+      const menuRect = menu.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+      const isVisibleMenu = menu.matches?.(':popover-open') || menu.classList.contains('portal-fallback-open');
+      const top = isVisibleMenu
+        ? buttonRect.top - menuRect.top + menu.scrollTop
+        : button.offsetTop;
       const height = button.offsetHeight;
       const delta = previousSelectLensY === null ? 0 : top - previousSelectLensY;
       lens.style.setProperty('--select-lens-y', `${top}px`);
@@ -877,22 +892,71 @@
       if (!pointer) placeLens(currentOptionButton(), false);
     }
 
+    let popoverActive = false;
+    let fallbackPortalled = false;
+
     function positionMenu() {
-      wrapper.classList.remove('opens-upward');
-      const rect = wrapper.getBoundingClientRect();
-      const estimated = Math.min(menu.scrollHeight || optionButtons.length * 42 + 16, 280);
-      if (window.innerHeight - rect.bottom < estimated + 18 && rect.top > estimated + 18) wrapper.classList.add('opens-upward');
+      const rect = trigger.getBoundingClientRect();
+      const viewportPad = 12;
+      const maxWidth = Math.max(0, window.innerWidth - viewportPad * 2);
+      const menuWidth = Math.min(Math.max(rect.width, 188), maxWidth || rect.width);
+      const left = Math.max(viewportPad, Math.min(rect.left, window.innerWidth - menuWidth - viewportPad));
+      const maxMenuHeight = Math.max(112, Math.min(290, window.innerHeight - viewportPad * 2));
+      menu.style.position = 'fixed';
+      menu.style.removeProperty('inset');
+      menu.style.right = 'auto';
+      menu.style.bottom = 'auto';
+      menu.style.margin = '0';
+      menu.style.width = `${menuWidth}px`;
+      menu.style.maxWidth = `${maxWidth}px`;
+      menu.style.maxHeight = `${maxMenuHeight}px`;
+      menu.style.left = `${left}px`;
+
+      const naturalHeight = Math.min(menu.scrollHeight || optionButtons.length * 42 + 16, maxMenuHeight);
+      const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - viewportPad);
+      const spaceAbove = Math.max(0, rect.top - viewportPad);
+      const opensUp = spaceBelow < naturalHeight + 8 && spaceAbove > spaceBelow;
+      const available = Math.max(100, (opensUp ? spaceAbove : spaceBelow) - 8);
+      menu.style.maxHeight = `${Math.min(maxMenuHeight, available)}px`;
+      const measuredHeight = Math.min(menu.scrollHeight || naturalHeight, maxMenuHeight, available);
+      const top = opensUp
+        ? Math.max(viewportPad, rect.top - measuredHeight - 8)
+        : Math.min(window.innerHeight - measuredHeight - viewportPad, rect.bottom + 8);
+      menu.style.top = `${Math.max(viewportPad, top)}px`;
+      menu.dataset.placement = opensUp ? 'above' : 'below';
+      menu.style.transformOrigin = opensUp ? 'bottom center' : 'top center';
     }
 
     function openMenu(focus = false) {
       if (open || select.disabled) return;
       open = true;
-      positionMenu();
       wrapper.classList.add('is-open');
+      menu.classList.add('is-open');
       trigger.setAttribute('aria-expanded', 'true');
       menu.setAttribute('aria-hidden', 'false');
+      try {
+        if (typeof menu.showPopover === 'function') {
+          menu.showPopover();
+          popoverActive = true;
+        } else {
+          // Legacy fallback: portal out of clipping ancestors. The menu remains
+          // positioned against the viewport and is restored on close.
+          document.body.append(menu);
+          fallbackPortalled = true;
+          menu.classList.add('portal-fallback-open');
+        }
+      } catch (error) {
+        if (!menu.isConnected || menu.parentElement !== wrapper) wrapper.append(menu);
+        document.body.append(menu);
+        fallbackPortalled = true;
+        menu.classList.add('portal-fallback-open');
+      }
+      positionMenu();
       const selected = currentOptionButton();
-      requestAnimationFrame(() => placeLens(selected, false));
+      requestAnimationFrame(() => {
+        positionMenu();
+        placeLens(selected, false);
+      });
       if (focus && selected) selected.focus({ preventScroll: true });
     }
 
@@ -900,8 +964,17 @@
       if (!open) return;
       open = false;
       wrapper.classList.remove('is-open', 'is-liquid-dragging', 'opens-upward');
+      menu.classList.remove('is-open', 'portal-fallback-open');
       trigger.setAttribute('aria-expanded', 'false');
       menu.setAttribute('aria-hidden', 'true');
+      if (popoverActive) {
+        try { if (menu.matches(':popover-open')) menu.hidePopover(); } catch { /* already closed */ }
+        popoverActive = false;
+      }
+      if (fallbackPortalled) {
+        wrapper.append(menu);
+        fallbackPortalled = false;
+      }
       optionButtons.forEach((button) => button.classList.remove('is-drag-target', 'is-preview'));
       if (returnFocus) trigger.focus({ preventScroll: true });
     }
@@ -1015,12 +1088,14 @@
     menu.addEventListener('contextmenu', (event) => event.preventDefault());
 
     document.addEventListener('pointerdown', (event) => {
-      if (open && !wrapper.contains(event.target)) closeMenu(false);
+      if (open && !wrapper.contains(event.target) && !menu.contains(event.target)) closeMenu(false);
     }, true);
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && open) closeMenu(true);
     });
-    window.addEventListener('resize', () => { if (open) positionMenu(); }, { passive: true });
+    const repositionOpenMenu = () => { if (open) requestAnimationFrame(positionMenu); };
+    window.addEventListener('resize', repositionOpenMenu, { passive: true });
+    document.addEventListener('scroll', repositionOpenMenu, true);
 
     select.__liquidSelect = { refreshOptions, syncValue, openMenu, closeMenu };
     refreshOptions();

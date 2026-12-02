@@ -1,0 +1,24 @@
+MINI POS PROJECT PULSE — V4.8 DOCK MOTION PATCH
+
+Basis: V4.7 corrected project.
+Scope: mobile bottom navigation lens only; all Admin login/select fixes remain unchanged.
+
+WHAT CHANGED
+- Restored the V4.4 mobile dock's direct lens travel between menu targets.
+- Fixed the V4.7 coordinate conflict: the lens previously received both left/top offsets and a translate3d offset during drag.
+- The mobile lens now uses one coordinate system: left:0; top:0; transform:translate3d(--lens-x,--lens-y).
+- Long-press drag uses a short 132ms eased glide; normal activation settles in 205ms.
+- Removed mobile dock cross-stretch/morph and source-item scaling that could make the lens appear detached.
+- Desktop/tablet navigation motion is not changed.
+
+INSTALL
+1. Extract this patch at the repository root (the folder containing mini-pos-project-control).
+2. Allow these files to replace the matching files:
+   - mini-pos-project-control/assets/css/liquid-unified.css
+   - mini-pos-project-control/index.html
+   - mini-pos-project-control/command-center-admin/index.html
+3. Do not replace assets/js/config.js.
+4. No Supabase SQL migration is required.
+5. Hard refresh locally/browser (Ctrl+Shift+R), then commit and push.
+
+This patch does not change database schema, authentication, RLS, tasks, members, or Admin select behavior.

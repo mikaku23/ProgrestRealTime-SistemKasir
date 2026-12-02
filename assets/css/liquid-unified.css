@@ -693,3 +693,53 @@ html[data-theme="dark"] .nav-lens.is-fluid-morph {
   }
   .nav-lens.is-fluid-morph { border-radius: 16px !important; }
 }
+
+
+/* V4.8 mobile dock motion hotfix.
+   V4.7 accidentally applied both left/top offsets and translate3d during drag,
+   so the active lens could jump past its target. On the phone dock, use one
+   coordinate system only: a fixed origin plus a single GPU-composited translate.
+   This restores V4.4's direct glide with a slightly softer settle curve. */
+@container stage (max-width:640px) {
+  .primary-nav .nav-lens {
+    left: 0 !important;
+    top: 0 !important;
+    width: var(--lens-w,46px) !important;
+    height: var(--lens-h,46px) !important;
+    transform: translate3d(var(--lens-x,0),var(--lens-y,0),0) scale(1,1) !important;
+    transform-origin: center center !important;
+    transition: transform 205ms cubic-bezier(.22,.74,.24,1),
+                width 205ms cubic-bezier(.22,.74,.24,1),
+                height 205ms cubic-bezier(.22,.74,.24,1),
+                border-radius 170ms ease-out,
+                box-shadow 170ms ease-out,
+                opacity 110ms ease-out !important;
+    filter: none !important;
+  }
+  .primary-nav .nav-lens[data-motion="drag"] {
+    transition: transform 132ms cubic-bezier(.2,.72,.24,1),
+                width 132ms cubic-bezier(.2,.72,.24,1),
+                height 132ms cubic-bezier(.2,.72,.24,1),
+                border-radius 135ms ease-out,
+                box-shadow 135ms ease-out !important;
+  }
+  .primary-nav .nav-lens[data-motion="instant"] {
+    transition: none !important;
+  }
+  .primary-nav.is-reordering .nav-lens,
+  .primary-nav .nav-lens.is-fluid-morph {
+    left: 0 !important;
+    top: 0 !important;
+    transform: translate3d(var(--lens-x,0),var(--lens-y,0),0) scale(1,1) !important;
+    border-radius: 16px !important;
+    filter: none !important;
+  }
+  .primary-nav.is-reordering .nav-item.is-dragging {
+    transform: none !important;
+    filter: none !important;
+  }
+  .primary-nav.is-reordering .nav-item.drag-over .nav-icon svg {
+    transform: scale(1.07) !important;
+    transition: transform 150ms ease-out !important;
+  }
+}
